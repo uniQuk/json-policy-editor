@@ -1777,27 +1777,25 @@ function drawTreeNode(val,key,path,parentEl,depth,isRoot){
     const ke=span('nkey',key);ke.title='Click to rename';ke.onclick=()=>renameKey(ke,path,key);row.appendChild(ke);
     row.appendChild(span('ncolon',':'));
   }
-  const badge=span('tbadge b'+t.charAt(0)+(t==='null'?'nu':''),t);row.appendChild(badge);
+  const badge=span('tbadge b'+t.charAt(0)+(t==='null'?'nu':''),t);
+  badge.style.cursor='pointer';
+  badge.title='Click to change type';
+  badge.onclick=e=>{e.stopPropagation();editTreeType(badge,path,t);};
+  row.appendChild(badge);
   if(isC){
     const br=span('bracket',t==='object'?'{':'[');row.appendChild(br);
     const meta=span('nmeta');const len=t==='array'?val.length:Object.keys(val).length;meta.textContent=len+' '+(len===1?'item':'items');row.appendChild(meta);
   } else {
     const nv=span('nval t'+(t==='null'?'nu':t.charAt(0)));
-    nv.textContent=t==='string'?'"'+val+'"':String(val);
+    nv.textContent=treeValueDisplay(val,t);
     nv.title='Click to edit';
-    nv.onclick=e=>{e.stopPropagation();openTreeValueEditor(row,nv,path,val);};
+    nv.onclick=e=>{e.stopPropagation();editTreeVal(nv,path,val,t);};
     row.appendChild(nv);
   }
   const acts=div('node-acts');
-  if(isC){
-    const ab=el('button','act add');ab.title='Add field';ab.appendChild(iconEl('plus','ico'));ab.onclick=e=>{e.stopPropagation();openModal(path,t==='array');};acts.appendChild(ab);
-  }
-  if(!isRoot){
-    const db=el('button','act del');db.title='Delete';db.appendChild(iconEl('trash','ico'));db.onclick=e=>{e.stopPropagation();if(confirm('Delete?')){delP(path);touchPath(path.slice(0,-1));markDirty();renderTree();}};acts.appendChild(db);
-  }
-  if(isC||!isRoot){
-    row.appendChild(acts);
-  }
+  if(isC){const ab=el('button','act add');ab.textContent='＋';ab.title='Add field';ab.onclick=e=>{e.stopPropagation();openModal(path,t==='array');};acts.appendChild(ab);}
+  if(!isRoot){const db=el('button','act del');db.textContent='✕';db.title='Delete';db.onclick=e=>{e.stopPropagation();if(confirm('Delete?')){delP(path);touchPath(path.slice(0,-1));markDirty();renderTree();}};acts.appendChild(db);}
+  row.appendChild(acts);
   node.appendChild(row);
   if(isC){
     const ch=div('nchildren');
@@ -1809,34 +1807,99 @@ function drawTreeNode(val,key,path,parentEl,depth,isRoot){
   }
   parentEl.appendChild(node);
 }
-function openTreeValueEditor(row,nv,path,val){
-  if(!row||row.querySelector('.tree-pe'))return;
-  let cleaned=false;
-  let onDocClick;
-  const cleanup=()=>{
-    if(cleaned)return;
-    cleaned=true;
-    if(onDocClick)document.removeEventListener('mousedown',onDocClick,true);
+function togTreeNode(node,btn){const ch=node.querySelector('.nchildren');if(!ch)return;const c=ch.classList.toggle('collapsed');btn.textContent=c?'▸':'▾';}
+function treeValueDisplay(v,t){return t==='string'?'"'+String(v)+'"':String(v);}
+function parseTreeLiteral(raw){
+  const txt=String(raw||'').trim();
+  if(!txt.length)return '';
+  if(txt==='null')return null;
+  if(txt==='true')return true;
+  if(txt==='false')return false;
+  if(numLiteral(txt))return Number(txt);
+  if((txt.startsWith('"')&&txt.endsWith('"'))||(txt.startsWith("'")&&txt.endsWith("'"))){
+    try{return JSON.parse(txt.replace(/^'/,'"').replace(/'$/,'"'));}catch{return txt.slice(1,-1);}
+  }
+  return txt;
+}
+function editTreeType(badge,path,currentType){
+  if(badge.parentNode?.querySelector('.tree-type-sel'))return;
+  const sel=document.createElement('select');
+  sel.className='pv-type tree-type-sel';
+  ['string','number','boolean','null','object','array'].forEach(t=>{
+    const o=document.createElement('option');
+    o.value=t;
+    o.textContent=t;
+    sel.appendChild(o);
+  });
+  sel.value=currentType;
+  badge.style.display='none';
+  badge.parentNode.insertBefore(sel,badge.nextSibling);
+  sel.focus();
+  const commit=()=>{
+    if(!sel.isConnected)return;
+    const nextType=sel.value;
+    sel.remove();
+    badge.style.display='';
+    if(nextType===currentType)return;
+    const cur=path.length?getP(path):jsonData;
+    let nextVal;
+    if(nextType==='null')nextVal=null;
+    else if(nextType==='object')nextVal=(cur&&typeof cur==='object'&&!Array.isArray(cur))?cur:{};
+    else if(nextType==='array')nextVal=Array.isArray(cur)?cur:[];
+    else if(nextType==='boolean'){
+      if(typeof cur==='boolean')nextVal=cur;
+      else if(typeof cur==='number')nextVal=cur!==0;
+      else nextVal=/^(true|1|yes|on)$/i.test(String(cur||'').trim());
+    } else if(nextType==='number'){
+      const n=Number(cur);
+      nextVal=Number.isFinite(n)?n:0;
+    } else {
+      nextVal=cur===undefined||cur===null?'':String(cur);
+    }
+    setP(path,nextVal);
+    touchPath(path);
+    markDirty();
+    renderTree();
   };
   const cancel=()=>{
-    cleanup();
-    if(nv.isConnected)nv.style.display='';
-    const ex=row.querySelector('.tree-pe');
-    if(ex)ex.remove();
+    if(!sel.isConnected)return;
+    sel.remove();
+    badge.style.display='';
   };
-  const editor=treePrimEditor(path,val,{onCancel:cancel,onDone:cleanup});
-  nv.style.display='none';
-  const acts=row.querySelector('.node-acts');
-  row.insertBefore(editor,acts||null);
-  onDocClick=e=>{
-    if(!row.isConnected){cleanup();return;}
-    if(!row.contains(e.target))cancel();
-  };
-  document.addEventListener('mousedown',onDocClick,true);
-  const focusEl=editor.querySelector('.pv-input,.pv-bool,.pv-type');
-  if(focusEl)focusEl.focus();
+  sel.onblur=commit;
+  sel.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit();}if(e.key==='Escape'){e.preventDefault();cancel();}};
 }
-function togTreeNode(node,btn){const ch=node.querySelector('.nchildren');if(!ch)return;const c=ch.classList.toggle('collapsed');btn.textContent=c?'▸':'▾';}
+function editTreeVal(nv,path,cv,type){
+  if(nv.contentEditable==='true')return;
+  nv.contentEditable='true';
+  nv.textContent=type==='string'?String(cv):String(cv);
+  nv.focus();
+  const sel=window.getSelection();const rng=document.createRange();rng.selectNodeContents(nv);sel.removeAllRanges();sel.addRange(rng);
+  let done=false;
+  const commit=()=>{
+    if(done)return;
+    done=true;
+    nv.contentEditable='false';
+    const raw=nv.textContent;
+    let nVal;
+    if(type==='string')nVal=raw;
+    else if(type==='number'){const n=Number(raw);nVal=Number.isFinite(n)?n:cv;}
+    else if(type==='boolean')nVal=String(raw).trim().toLowerCase()==='true';
+    else if(type==='null'){nVal=parseTreeLiteral(raw);}
+    else nVal=raw;
+    setP(path,nVal);
+    touchPath(path);
+    nv.className='nval t'+(typeOf(nVal)==='null'?'nu':typeOf(nVal).charAt(0));
+    nv.textContent=treeValueDisplay(nVal,typeOf(nVal));
+    markDirty();
+    renderTree();
+  };
+  nv.onblur=commit;
+  nv.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    if(e.key==='Escape'){done=true;nv.contentEditable='false';nv.textContent=treeValueDisplay(cv,type);}
+  };
+}
 function renameKey(ke,path,oldKey){
   if(ke.querySelector('input'))return;
   const pp=path.slice(0,-1);const par=pp.length?getP(pp):jsonData;if(Array.isArray(par))return;
@@ -1852,9 +1915,8 @@ function handleSearch(term){
   if(viewMode!=='tree'||!jsonData)return;
   document.querySelectorAll('.smatch').forEach(m=>m.classList.remove('smatch'));
   const t=term.trim().toLowerCase();if(!t)return;
-  document.querySelectorAll('.nkey,.nval,.tree-pe .pv-input,.tree-pe .pv-bool,.tree-pe .pv-type').forEach(el=>{
-    const raw=('value' in el)?String(el.value||''):el.textContent;
-    if(raw.toLowerCase().includes(t)){
+  document.querySelectorAll('.nkey,.nval,.tbadge').forEach(el=>{
+    if(el.textContent.toLowerCase().includes(t)){
       el.classList.add('smatch');
       let p=el.closest('.nchildren');
       while(p){p.classList.remove('collapsed');const tog=p.closest('.node')?.querySelector(':scope>.node-row>.tog-btn');if(tog){tog.textContent='▾';}p=p.parentElement?.closest('.nchildren');}
