@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Policy Builder</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div id="toolbar">
+  <h1>⬡ Policy Builder</h1>
+  <div class="sep"></div>
+  <button class="btn primary" id="open-btn">📂 Open JSON</button>
+  <input type="file" id="file-input" accept=".json,application/json"/>
+  <button class="btn" id="new-btn">＋ New</button>
+  <div class="sep"></div>
+  <button class="btn" id="save-btn" disabled>💾 Save</button>
+  <button class="btn" id="copy-btn" disabled>⧉ Copy</button>
+  <div class="sep"></div>
+  <div class="view-group">
+    <button class="btn" data-view="dashboard">🧩 Dashboard</button>
+    <button class="btn" data-view="diagram">🔀 Diagram</button>
+    <button class="btn" data-view="tree">🌳 Tree</button>
+    <button class="btn" data-view="raw">📄 Raw</button>
+  </div>
+  <div id="search-wrap">
+    <input type="text" id="search-input" placeholder="Search…"/>
+    <span id="file-label">No file</span>
+  </div>
+</div>
+
+<div id="main">
+  <div id="drop-zone">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4">
+      <rect x="8" y="4" width="36" height="52" rx="4"/>
+      <path d="M28 4l16 16H28V4z"/>
+      <line x1="16" y1="32" x2="36" y2="32"/>
+      <line x1="16" y1="39" x2="36" y2="39"/>
+      <line x1="16" y1="46" x2="28" y2="46"/>
+    </svg>
+    <h2>Drop a JSON file here</h2>
+    <p>or click <strong>Open JSON</strong> above</p>
+  </div>
+
+  <div id="dashboard-view"></div>
+
+  <div id="diagram-view">
+    <div id="diagram-toolbar">
+      <span>Max depth:</span>
+      <input type="range" id="depth-slider" min="1" max="10" value="5"/>
+      <span id="depth-val">5</span>
+      <div class="sep"></div>
+      <button class="btn" id="diagram-reset">⌖ Reset</button>
+      <button class="btn" id="diagram-expand">⊞ Expand all</button>
+      <button class="btn" id="diagram-collapse">⊟ Collapse all</button>
+      <span class="diagram-hint">Click node · Scroll zoom · Drag pan</span>
+    </div>
+    <div id="diagram-svg-wrap">
+      <svg id="diagram-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="diagram-tooltip"></div>
+    </div>
+  </div>
+
+  <div id="tree-view"></div>
+
+  <div id="raw-view">
+    <div class="raw-toolbar">
+      <button class="btn primary" id="raw-apply">Apply</button>
+      <button class="btn" id="raw-format">Format</button>
+      <button class="btn" id="raw-minify">Minify</button>
+      <span id="raw-status"></span>
+    </div>
+    <textarea id="raw-editor" spellcheck="false"></textarea>
+  </div>
+</div>
+
+<div id="status-bar">
+  <div class="status-dot" id="status-dot"></div>
+  <span id="status-text">Ready — drop a JSON file or click Open JSON</span>
+  <span id="status-info"></span>
+</div>
+
+<div id="modal-overlay">
+  <div class="modal">
+    <h2 id="modal-title">Add Field</h2>
+    <div class="modal-field" id="modal-key-field">
+      <label>Key</label>
+      <input type="text" id="modal-key" placeholder="field_name"/>
+    </div>
+    <div class="modal-field">
+      <label>Type</label>
+      <select id="modal-type">
+        <option value="string">String</option>
+        <option value="number">Number</option>
+        <option value="boolean">Boolean</option>
+        <option value="null">Null</option>
+        <option value="object">Object {}</option>
+        <option value="array">Array []</option>
+      </select>
+    </div>
+    <div class="modal-field" id="modal-val-field">
+      <label>Value</label>
+      <input type="text" id="modal-val" placeholder="Enter value…"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Cancel</button>
+      <button class="btn primary" id="modal-confirm">Add</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

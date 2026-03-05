@@ -1,0 +1,3429 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Policy Builder</title>
+
+  <!-- Optional theme override (uncomment to use):
+  <script src="config/customer1.js"></script>
+  -->
+
+  <style>
+    :root {
+      --bg-a: #f8fafc;
+      --bg-b: #f1f5f9;
+      --bg-c: #e2e8f0;
+      --card: #ffffff;
+      --card-strong: #f8fafc;
+      --stroke: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #1d4ed8;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #059669;
+      --btn-bg: #ffffff;
+      --btn-bg-hover: #f8fafc;
+      --btn-border: #cbd5e1;
+      --btn-text: #0f172a;
+      --tab-bg: #ffffff;
+      --tab-text: #334155;
+      --tab-active-bg: #eff6ff;
+      --tab-active-border: #93c5fd;
+      --surface-muted: #f8fafc;
+      --surface-muted-2: #f1f5f9;
+      --diagram-edge: #334155;
+      --diagram-node-bg: #f8fafc;
+      --diagram-key: #1d4ed8;
+      --diagram-text: #0f172a;
+      --diagram-tip-bg: #0f172a;
+      --tree-key-color: #1d4ed8;
+      --tree-str-color: #166534;
+      --tree-num-color: #92400e;
+      --tree-bool-color: #9d174d;
+      --tree-null-color: #64748b;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 12px 30px rgba(15, 23, 42, 0.05);
+      --radius-lg: 12px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --mono: "SF Mono", "JetBrains Mono", "Cascadia Mono", "Consolas", monospace;
+      --ui: "Avenir Next", "Segoe UI Variable", "Segoe UI", "Helvetica Neue", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: var(--ui);
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-a), var(--bg-b));
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 24px 22px 16px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 16px;
+      min-height: 100vh;
+    }
+
+    .glass {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    .topbar {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      font-size: clamp(1rem, 1.4vw, 1.2rem);
+    }
+
+    .brand p {
+      margin-top: 2px;
+      font-size: 0.75rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      line-height: 1.1;
+      letter-spacing: 0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--text-muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button,
+    .btn-like {
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.15);
+      color: var(--text);
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 120ms ease, background 150ms ease, border-color 150ms ease;
+    }
+
+    button:hover,
+    .btn-like:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.56);
+    }
+
+    button:active,
+    .btn-like:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(120deg, color-mix(in oklab, var(--accent) 42%, transparent), color-mix(in oklab, var(--accent-2) 45%, transparent));
+      border-color: color-mix(in oklab, var(--accent) 58%, white);
+    }
+
+    .workspace {
+      min-height: 0;
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 330px 1fr;
+    }
+
+    .sidebar,
+    .content-wrap {
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .sidebar {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-head {
+      margin: 0;
+      font-size: 0.93rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .dropzone {
+      border: 1px dashed rgba(255, 255, 255, 0.5);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.1);
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: color-mix(in oklab, var(--accent) 16%, transparent);
+    }
+
+    .dropzone strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.96rem;
+    }
+
+    .dropzone p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .metadata {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 9px;
+      display: grid;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+
+    .metadata-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--text-muted);
+    }
+
+    .metadata-row span:last-child {
+      color: var(--text);
+      font-weight: 600;
+      text-align: right;
+      max-width: 58%;
+      word-break: break-word;
+    }
+
+    .search-wrap {
+      display: grid;
+      gap: 8px;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 10px 11px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.13);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .search-wrap input::placeholder {
+      color: rgba(246, 251, 255, 0.64);
+    }
+
+    .search-wrap input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
+    }
+
+    .search-aux {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      margin-top: 3px;
+      font-size: 1rem;
+      font-weight: 760;
+      line-height: 1.1;
+    }
+
+    .content-wrap {
+      padding: 14px;
+      display: grid;
+      grid-auto-rows: min-content;
+      gap: 10px;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .view-tab {
+      font-size: 0.8rem;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .view-tab.active {
+      background: color-mix(in oklab, var(--accent) 26%, transparent);
+      border-color: color-mix(in oklab, var(--accent) 65%, white);
+      box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 22%, transparent);
+    }
+
+    .view-panel {
+      min-height: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .empty {
+      border-radius: var(--radius-md);
+      border: 1px dashed rgba(255, 255, 255, 0.42);
+      padding: 38px 18px;
+      text-align: center;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .empty h2 {
+      margin: 0 0 8px;
+      font-size: 1.06rem;
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .node {
+      border: 1px solid rgba(255, 255, 255, 0.27);
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      transition: border-color 200ms ease, background 200ms ease;
+    }
+
+    .node.match,
+    .primitive.match {
+      border-color: color-mix(in oklab, var(--accent) 80%, white);
+      background: color-mix(in oklab, var(--accent) 16%, transparent);
+    }
+
+    .node.edited,
+    .primitive.edited {
+      border-color: color-mix(in oklab, var(--warn) 78%, white);
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warn) 45%, transparent);
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.21);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .node-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .toggle {
+      width: 23px;
+      height: 23px;
+      border-radius: 8px;
+      padding: 0;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.85rem;
+      line-height: 1;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .path {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .name {
+      font-size: 0.88rem;
+      font-weight: 660;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .badge {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .node-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .node-controls button,
+    .inline-controls button {
+      font-size: 0.68rem;
+      padding: 4px 7px;
+      border-radius: 7px;
+      font-weight: 700;
+    }
+
+    .node-body {
+      padding: 9px;
+      display: grid;
+      gap: 9px;
+      animation: reveal 170ms ease;
+    }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .primitive {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 11px;
+      padding: 9px;
+      background: rgba(255, 255, 255, 0.08);
+      display: grid;
+      gap: 7px;
+    }
+
+    .primitive-row {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: minmax(145px, 1fr) minmax(130px, 150px) 1fr auto;
+      align-items: center;
+    }
+
+    .primitive input,
+    .primitive select,
+    .tree-input,
+    .tree-select {
+      width: 100%;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.11);
+      padding: 8px 9px;
+      outline: none;
+      font-size: 0.82rem;
+    }
+
+    .primitive input:focus,
+    .primitive select:focus,
+    .tree-input:focus,
+    .tree-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent);
+    }
+
+    .input-readonly {
+      opacity: 0.64;
+      pointer-events: none;
+    }
+
+    .inline-controls {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .node-children {
+      display: grid;
+      gap: 8px;
+      padding-left: 10px;
+      border-left: 1px dashed rgba(255, 255, 255, 0.22);
+    }
+
+    .array-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 11px;
+      padding: 8px;
+    }
+
+    .array-item {
+      border-radius: 10px;
+      padding: 2px;
+    }
+
+    .error {
+      color: var(--danger);
+      font-size: 0.74rem;
+      letter-spacing: 0.01em;
+    }
+
+    /* Cleaner UI view: suppress verbose JSON path labels */
+    .node .path,
+    .primitive .path {
+      display: none;
+    }
+
+    body.solid-theme .glass {
+      background: var(--card);
+      border-color: var(--stroke);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 12px 30px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Alt diagram/tree renderer styles (scoped) */
+    #diagram-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--surface-muted);
+      border: 1px solid var(--stroke);
+      border-radius: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    #diagram-svg-wrap {
+      border: 1px solid var(--stroke);
+      border-radius: 8px;
+      background: var(--surface-muted);
+      min-height: 68vh;
+      overflow: hidden;
+      cursor: grab;
+      position: relative;
+    }
+
+    #diagram-svg-wrap:active {
+      cursor: grabbing;
+    }
+
+    #diagram-svg {
+      width: 100%;
+      height: 100%;
+      min-height: 68vh;
+      display: block;
+    }
+
+    #diagram-tooltip {
+      position: absolute;
+      background: var(--diagram-tip-bg);
+      border: 1px solid color-mix(in oklab, var(--diagram-tip-bg) 70%, #ffffff);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.72rem;
+      pointer-events: none;
+      display: none;
+      z-index: 50;
+      max-width: 320px;
+      word-break: break-all;
+      color: var(--diagram-text);
+      font-family: var(--mono);
+      line-height: 1.35;
+    }
+
+    #depth-slider {
+      width: 110px;
+      accent-color: var(--accent);
+    }
+
+    #treePanel .t-node {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #treePanel .t-row {
+      display: flex;
+      align-items: flex-start;
+      padding: 2px 8px 2px 0;
+      border-radius: 4px;
+      position: relative;
+      gap: 3px;
+    }
+
+    #treePanel .t-row:hover {
+      background: color-mix(in oklab, var(--accent) 7%, var(--surface-muted));
+    }
+
+    #treePanel .t-row:hover .t-acts {
+      opacity: 1;
+    }
+
+    #treePanel .t-indent {
+      display: inline-block;
+      width: 18px;
+      flex-shrink: 0;
+    }
+
+    #treePanel .t-tog-btn {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      border: none;
+      background: none;
+      padding: 0;
+      font-size: 9px;
+      border-radius: 3px;
+      margin-top: 1px;
+    }
+
+    #treePanel .t-tog-btn:hover {
+      color: var(--text);
+      background: color-mix(in oklab, var(--accent) 9%, transparent);
+    }
+
+    #treePanel .t-tog-ph {
+      width: 15px;
+      flex-shrink: 0;
+    }
+
+    #treePanel .t-key {
+      color: var(--tree-key-color);
+      font-weight: 600;
+      flex-shrink: 0;
+      word-break: break-all;
+      cursor: pointer;
+      border-bottom: 1px solid transparent;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    #treePanel .t-key:hover {
+      border-bottom-color: var(--tree-key-color);
+    }
+
+    #treePanel .t-colon {
+      color: var(--text-muted);
+      flex-shrink: 0;
+      padding: 0 3px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    #treePanel .t-val {
+      flex: 1;
+      word-break: break-word;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    #treePanel .t-val.ts { color: var(--tree-str-color); }
+    #treePanel .t-val.tn { color: var(--tree-num-color); }
+    #treePanel .t-val.tb { color: var(--tree-bool-color); }
+    #treePanel .t-val.tnu { color: var(--tree-null-color); font-style: italic; }
+
+    #treePanel .t-val[contenteditable="true"] {
+      outline: 1px solid var(--accent);
+      border-radius: 3px;
+      padding: 0 3px;
+      background: color-mix(in oklab, var(--accent) 18%, transparent);
+    }
+
+    #treePanel .t-badge {
+      font-size: 0.63rem;
+      padding: 0 4px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-family: var(--mono);
+      opacity: 0.75;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
+    #treePanel .t-bs { background: color-mix(in oklab, var(--tree-str-color) 14%, transparent); color: var(--tree-str-color); }
+    #treePanel .t-bn { background: color-mix(in oklab, var(--tree-num-color) 14%, transparent); color: var(--tree-num-color); }
+    #treePanel .t-bb { background: color-mix(in oklab, var(--tree-bool-color) 14%, transparent); color: var(--tree-bool-color); }
+    #treePanel .t-bnu { background: color-mix(in oklab, var(--tree-null-color) 14%, transparent); color: var(--tree-null-color); }
+    #treePanel .t-bo { background: color-mix(in oklab, var(--tree-key-color) 14%, transparent); color: var(--tree-key-color); }
+    #treePanel .t-ba { background: color-mix(in oklab, var(--ok) 14%, transparent); color: var(--ok); }
+
+    #treePanel .t-meta {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    #treePanel .t-acts {
+      display: flex;
+      gap: 3px;
+      opacity: 0;
+      transition: opacity .1s;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    #treePanel .t-act {
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      transition: all .1s;
+      font-family: var(--mono);
+    }
+
+    #treePanel .t-act:hover {
+      color: var(--text);
+      background: color-mix(in oklab, var(--accent) 9%, transparent);
+    }
+
+    #treePanel .t-act.t-del:hover {
+      color: var(--danger);
+    }
+
+    #treePanel .t-act.t-add:hover {
+      color: var(--ok);
+    }
+
+    #treePanel .t-children {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #treePanel .t-children.t-collapsed {
+      display: none;
+    }
+
+    #treePanel .t-bracket {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-family: var(--mono);
+    }
+
+    #treePanel .t-key-inp {
+      background: color-mix(in oklab, var(--accent) 20%, transparent);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      padding: 0 4px;
+      width: 160px;
+    }
+
+    #treePanel .t-smatch {
+      background: rgba(251,191,36,.22);
+      border-radius: 2px;
+    }
+
+    .statusbar {
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+    }
+
+    .status {
+      min-width: 0;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status.error { color: #ffd1dc; }
+    .status.success { color: #cfffe0; }
+    .status.info { color: var(--text-muted); }
+
+    .dirty {
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 760;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .dirty.on {
+      border-color: color-mix(in oklab, var(--warn) 65%, white);
+      background: color-mix(in oklab, var(--warn) 28%, transparent);
+      color: #fff9e8;
+    }
+
+    /* Flat Enterprise Overrides */
+    .app {
+      padding: 10px 10px 8px;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .topbar,
+    .sidebar,
+    .content-wrap,
+    .statusbar {
+      background: var(--card);
+      border-color: var(--stroke);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    .topbar {
+      border-radius: 8px;
+      padding: 6px 10px;
+      gap: 6px;
+      min-height: 46px;
+    }
+
+    .brand h1 {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      font-size: 0.69rem;
+      margin-top: 1px;
+    }
+
+    button,
+    .btn-like {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--btn-border);
+      border-radius: 7px;
+      font-weight: 600;
+      box-shadow: none;
+      transform: none;
+      font-size: 0.74rem;
+      line-height: 1.2;
+      padding: 5px 9px;
+    }
+
+    .actions {
+      gap: 6px;
+    }
+
+    button:hover,
+    .btn-like:hover {
+      background: var(--btn-bg-hover);
+      border-color: color-mix(in oklab, var(--btn-border) 72%, var(--accent));
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+    }
+
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 6px;
+    }
+
+    .sidebar {
+      overflow-x: auto;
+      overflow-y: hidden;
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      min-height: 48px;
+      max-height: 48px;
+    }
+
+    .sidebar > .panel-head {
+      display: none;
+    }
+
+    .dropzone {
+      flex: 0 0 auto;
+      min-height: 0;
+      border: 1px dashed var(--btn-border);
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      text-align: left;
+      background: var(--surface-muted);
+    }
+
+    .dropzone strong {
+      font-size: 0.7rem;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .dropzone p {
+      display: none;
+    }
+
+    .metadata {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      flex: 1 1 420px;
+      min-width: 0;
+      overflow: hidden;
+      align-items: center;
+    }
+
+    .metadata-row {
+      font-size: 0.61rem;
+      gap: 4px;
+      border: 1px solid var(--stroke);
+      border-radius: 999px;
+      padding: 2px 6px;
+      background: var(--surface-muted);
+      white-space: nowrap;
+      flex: 0 0 auto;
+      max-width: 220px;
+    }
+
+    .metadata-row span:last-child {
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.63rem;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      flex: 0 1 360px;
+      min-width: 220px;
+    }
+
+    .search-wrap label {
+      display: none;
+    }
+
+    .search-wrap input {
+      padding: 4px 7px;
+      border-radius: 7px;
+      font-size: 0.7rem;
+      min-width: 130px;
+    }
+
+    .search-aux {
+      font-size: 0.6rem;
+      white-space: nowrap;
+      gap: 4px;
+    }
+
+    .stats {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+      flex: 0 0 auto;
+      margin-left: auto;
+    }
+
+    .panel-head,
+    .search-aux,
+    .stat-label,
+    .path,
+    .metadata-row {
+      color: var(--text-muted);
+    }
+
+    .stat,
+    .empty,
+    .primitive,
+    .node,
+    .array-card,
+    #diagram-toolbar,
+    #diagram-svg-wrap,
+    #treePanel .t-row:hover {
+      background: var(--card);
+      border-color: var(--stroke);
+      color: var(--text);
+    }
+
+    .stat {
+      border-radius: 999px;
+      padding: 2px 6px;
+      min-width: 0;
+      background: var(--surface-muted);
+      border: 1px solid var(--stroke);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.52rem;
+      letter-spacing: 0.02em;
+    }
+
+    .stat-value {
+      margin-top: 0;
+      font-size: 0.62rem;
+      line-height: 1.2;
+    }
+
+    .search-wrap input,
+    .primitive input,
+    .primitive select,
+    .tree-input,
+    .tree-select {
+      background: var(--card);
+      border-color: var(--btn-border);
+      color: var(--text);
+    }
+
+    .search-wrap input::placeholder {
+      color: color-mix(in oklab, var(--text-muted) 72%, white);
+    }
+
+    .search-wrap input:focus,
+    .primitive input:focus,
+    .primitive select:focus,
+    .tree-input:focus,
+    .tree-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent);
+    }
+
+    .view-tab {
+      border-color: var(--btn-border);
+      background: var(--tab-bg);
+      color: var(--tab-text);
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.76rem;
+      padding: 6px 9px;
+    }
+
+    .view-tab.active {
+      background: var(--tab-active-bg);
+      border-color: var(--tab-active-border);
+      box-shadow: none;
+      color: var(--accent-2);
+    }
+
+    .content-wrap {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+      gap: 6px;
+      padding: 8px;
+      height: 100%;
+      border-radius: 8px;
+    }
+
+    .view-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      display: block;
+    }
+
+    #diagramPanel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      gap: 8px;
+      height: 100%;
+    }
+
+    #diagramPanel.hidden {
+      display: none !important;
+    }
+
+    #diagram-svg-wrap {
+      flex: 1 1 auto;
+      min-height: clamp(420px, 72vh, 980px);
+      background: var(--surface-muted);
+    }
+
+    #diagram-svg {
+      min-height: clamp(420px, 72vh, 980px);
+    }
+
+    .status.error { color: #b91c1c; }
+    .status.success { color: #15803d; }
+    .status.info { color: #475569; }
+
+    .dirty {
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      border-color: var(--btn-border);
+      font-size: 0.66rem;
+      padding: 3px 8px;
+    }
+
+    .dirty.on {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #9a3412;
+    }
+
+    .statusbar {
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.68rem;
+      gap: 8px;
+    }
+
+    @media (max-width: 1050px) {
+      .sidebar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
+
+      .primitive-row {
+        grid-template-columns: 1fr;
+      }
+
+      .node-controls {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        padding: 8px 8px 8px;
+      }
+
+      .topbar,
+      .sidebar,
+      .content-wrap,
+      .statusbar {
+        border-radius: 8px;
+      }
+
+      .search-wrap {
+        min-width: 180px;
+        flex: 0 0 auto;
+      }
+
+      .search-aux span {
+        display: none;
+      }
+
+      .actions button,
+      .actions .btn-like {
+        flex: 1 1 auto;
+      }
+
+      .view-tabs {
+        width: 100%;
+      }
+
+      .view-tab {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar glass">
+      <div class="brand">
+        <h1 id="brandTitle">Policy Builder</h1>
+        <p id="brandSubtitle">Load Entra and Microsoft JSON exports, review fast, and edit safely.</p>
+      </div>
+      <div class="actions">
+        <input id="fileInput" type="file" accept=".json,application/json" class="hidden">
+        <button id="loadBtn" class="btn-primary">Load JSON</button>
+        <button id="downloadBtn" disabled>Download JSON</button>
+        <button id="resetBtn" disabled>Reset</button>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <aside class="sidebar glass">
+        <h2 class="panel-head">Source</h2>
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <strong>Drop JSON Here</strong>
+          <p>Drag a `.json` file or use the load button.</p>
+        </div>
+
+        <div class="metadata" id="metadata">
+          <div class="metadata-row"><span>File</span><span id="metaName">-</span></div>
+          <div class="metadata-row"><span>Size</span><span id="metaSize">-</span></div>
+          <div class="metadata-row"><span>Loaded</span><span id="metaTime">-</span></div>
+          <div class="metadata-row"><span>Root Type</span><span id="metaRoot">-</span></div>
+          <div class="metadata-row"><span>View</span><span id="metaView">UI</span></div>
+        </div>
+
+        <div class="search-wrap">
+          <label for="searchInput" class="panel-head" style="margin:0;">Search</label>
+          <input id="searchInput" type="text" placeholder="Keys or values">
+          <div class="search-aux">
+            <span id="searchSummary">No active filter</span>
+            <button id="expandMatchesBtn" disabled>Expand Matches</button>
+          </div>
+        </div>
+
+        <h2 class="panel-head">Stats</h2>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Keys</div><div id="statKeys" class="stat-value">0</div></div>
+          <div class="stat"><div class="stat-label">Objects</div><div id="statObjects" class="stat-value">0</div></div>
+          <div class="stat"><div class="stat-label">Arrays</div><div id="statArrays" class="stat-value">0</div></div>
+          <div class="stat"><div class="stat-label">Primitives</div><div id="statPrimitives" class="stat-value">0</div></div>
+        </div>
+      </aside>
+
+      <main class="content-wrap glass" aria-live="polite">
+        <div class="view-tabs" role="tablist" aria-label="Views">
+          <button class="view-tab active" data-view="ui" role="tab" aria-selected="true">UI View</button>
+          <button class="view-tab" data-view="diagram" role="tab" aria-selected="false">Diagram View</button>
+          <button class="view-tab" data-view="tree" role="tab" aria-selected="false">Tree View</button>
+        </div>
+
+        <section id="dashboardPanel" class="view-panel"></section>
+        <section id="diagramPanel" class="view-panel hidden"></section>
+        <section id="treePanel" class="view-panel hidden"></section>
+      </main>
+    </section>
+
+    <footer class="statusbar glass">
+      <div id="statusText" class="status info">Ready. Load a JSON file to begin.</div>
+      <div id="dirtyIndicator" class="dirty">No changes</div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const AUTO_EXPAND_CHILD_LIMIT = 8;
+      const DEFAULT_THEME = {
+        brandTitle: "Policy Builder",
+        brandSubtitle: "Load Entra and Microsoft JSON exports, review fast, and edit safely.",
+        pageTitle: "Policy Builder",
+        colors: {
+          primary: "#0f172a",
+          primaryDark: "#334155",
+          primaryLight: "#e2e8f0",
+          accent: "#2563eb",
+          accentLight: "#bfdbfe",
+          accentXlight: "#f8fafc",
+          secondary: "#dc2626",
+          tertiary: "#059669",
+          highlight: "#d97706"
+        },
+        fontSans: "\"Avenir Next\", \"Segoe UI Variable\", \"Segoe UI\", \"Helvetica Neue\", sans-serif",
+        fontMono: "\"SF Mono\", \"JetBrains Mono\", \"Cascadia Mono\", \"Consolas\", monospace"
+      };
+
+      const state = {
+        sourceName: "",
+        sourceSize: 0,
+        loadTime: "",
+        originalData: null,
+        currentData: null,
+        expandedPaths: new Set(["$"]),
+        searchQuery: "",
+        activeView: "ui",
+        isDirty: false,
+        touchedPaths: new Set(),
+        errors: new Map(),
+        status: { type: "info", text: "Ready. Load a JSON file to begin." }
+      };
+
+      const els = {
+        fileInput: document.getElementById("fileInput"),
+        loadBtn: document.getElementById("loadBtn"),
+        downloadBtn: document.getElementById("downloadBtn"),
+        resetBtn: document.getElementById("resetBtn"),
+        expandMatchesBtn: document.getElementById("expandMatchesBtn"),
+        dropzone: document.getElementById("dropzone"),
+        searchInput: document.getElementById("searchInput"),
+        searchSummary: document.getElementById("searchSummary"),
+        dashboardPanel: document.getElementById("dashboardPanel"),
+        diagramPanel: document.getElementById("diagramPanel"),
+        treePanel: document.getElementById("treePanel"),
+        viewTabs: Array.from(document.querySelectorAll(".view-tab")),
+        statusText: document.getElementById("statusText"),
+        dirtyIndicator: document.getElementById("dirtyIndicator"),
+        brandTitle: document.getElementById("brandTitle"),
+        brandSubtitle: document.getElementById("brandSubtitle"),
+        metaName: document.getElementById("metaName"),
+        metaSize: document.getElementById("metaSize"),
+        metaTime: document.getElementById("metaTime"),
+        metaRoot: document.getElementById("metaRoot"),
+        metaView: document.getElementById("metaView"),
+        statKeys: document.getElementById("statKeys"),
+        statObjects: document.getElementById("statObjects"),
+        statArrays: document.getElementById("statArrays"),
+        statPrimitives: document.getElementById("statPrimitives")
+      };
+
+      applyThemeFromConfig();
+      bindEvents();
+      setupDropzone();
+      renderAll();
+
+      function bindEvents() {
+        els.loadBtn.addEventListener("click", () => els.fileInput.click());
+
+        els.fileInput.addEventListener("change", (event) => {
+          const file = event.target.files && event.target.files[0];
+          if (file) {
+            loadJsonFile(file);
+            event.target.value = "";
+          }
+        });
+
+        els.downloadBtn.addEventListener("click", () => {
+          if (state.currentData === null) {
+            setStatus("Nothing to download yet.", "info");
+            return;
+          }
+          downloadJson(state.currentData, buildDownloadName());
+        });
+
+        els.resetBtn.addEventListener("click", () => {
+          if (state.originalData === null) {
+            return;
+          }
+          state.currentData = cloneDeep(state.originalData);
+          state.isDirty = false;
+          state.touchedPaths.clear();
+          state.errors.clear();
+          state.expandedPaths = buildInitialExpandedPaths(state.currentData);
+          setStatus("Changes discarded. Restored loaded file.", "success");
+          renderAll();
+        });
+
+        els.searchInput.addEventListener("input", (event) => {
+          state.searchQuery = event.target.value.trim();
+          renderAll();
+        });
+
+        els.expandMatchesBtn.addEventListener("click", () => {
+          if (state.currentData === null || !state.searchQuery) {
+            return;
+          }
+          expandMatchingBranches("$", state.currentData, state.searchQuery.toLowerCase());
+          setStatus("Expanded all branches with matching keys or values.", "info");
+          renderAll();
+        });
+
+        els.viewTabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            const next = tab.dataset.view;
+            if (!next || next === state.activeView) {
+              return;
+            }
+            state.activeView = next;
+            renderAll();
+          });
+        });
+      }
+
+      function setupDropzone() {
+        const dz = els.dropzone;
+
+        dz.addEventListener("dragenter", (event) => {
+          event.preventDefault();
+          dz.classList.add("dragover");
+        });
+
+        dz.addEventListener("dragover", (event) => {
+          event.preventDefault();
+          dz.classList.add("dragover");
+        });
+
+        dz.addEventListener("dragleave", (event) => {
+          event.preventDefault();
+          if (event.target === dz) {
+            dz.classList.remove("dragover");
+          }
+        });
+
+        dz.addEventListener("drop", (event) => {
+          event.preventDefault();
+          dz.classList.remove("dragover");
+          const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+          if (file) {
+            loadJsonFile(file);
+          }
+        });
+
+        dz.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            els.fileInput.click();
+          }
+        });
+
+        dz.addEventListener("click", () => els.fileInput.click());
+      }
+
+      async function loadJsonFile(file) {
+        if (!looksLikeJson(file)) {
+          setStatus("Unsupported file type. Please provide a .json export.", "error");
+          return;
+        }
+
+        try {
+          const text = await file.text();
+          let parsed;
+          try {
+            parsed = JSON.parse(text);
+          } catch (error) {
+            setStatus("Invalid JSON: " + error.message, "error");
+            return;
+          }
+
+          state.sourceName = file.name || "import.json";
+          state.sourceSize = file.size || 0;
+          state.loadTime = new Date().toLocaleString();
+          state.originalData = cloneDeep(parsed);
+          state.currentData = cloneDeep(parsed);
+          state.expandedPaths = buildInitialExpandedPaths(state.currentData);
+          state.touchedPaths.clear();
+          state.errors.clear();
+          state.isDirty = false;
+          state.searchQuery = "";
+          els.searchInput.value = "";
+          setStatus("Loaded " + state.sourceName + " successfully.", "success");
+          renderAll();
+        } catch (error) {
+          setStatus("File read failed: " + error.message, "error");
+        }
+      }
+
+      function renderAll() {
+        renderMetadata();
+        renderStats();
+        renderSearchState();
+        renderButtons();
+        renderViewTabs();
+        renderActivePanel();
+        renderStatus();
+        renderDirtyIndicator();
+      }
+
+      function renderButtons() {
+        const hasData = state.currentData !== null;
+        els.downloadBtn.disabled = !hasData;
+        els.resetBtn.disabled = !hasData;
+        els.expandMatchesBtn.disabled = !hasData || !state.searchQuery;
+      }
+
+      function renderMetadata() {
+        els.metaName.textContent = state.sourceName || "-";
+        els.metaSize.textContent = state.sourceName ? formatBytes(state.sourceSize) : "-";
+        els.metaTime.textContent = state.loadTime || "-";
+        els.metaRoot.textContent = state.currentData === null ? "-" : getValueType(state.currentData);
+        els.metaView.textContent = state.activeView.toUpperCase();
+      }
+
+      function renderSearchState() {
+        if (!state.searchQuery) {
+          els.searchSummary.textContent = "No active filter";
+          return;
+        }
+        els.searchSummary.textContent = "Filtering by \"" + state.searchQuery + "\"";
+      }
+
+      function renderStats() {
+        const stats = state.currentData === null
+          ? { keys: 0, objects: 0, arrays: 0, primitives: 0 }
+          : computeStats(state.currentData);
+
+        els.statKeys.textContent = String(stats.keys);
+        els.statObjects.textContent = String(stats.objects);
+        els.statArrays.textContent = String(stats.arrays);
+        els.statPrimitives.textContent = String(stats.primitives);
+      }
+
+      function renderViewTabs() {
+        els.viewTabs.forEach((tab) => {
+          const isActive = tab.dataset.view === state.activeView;
+          tab.classList.toggle("active", isActive);
+          tab.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+      }
+
+      function renderActivePanel() {
+        els.dashboardPanel.classList.toggle("hidden", state.activeView !== "ui");
+        els.diagramPanel.classList.toggle("hidden", state.activeView !== "diagram");
+        els.treePanel.classList.toggle("hidden", state.activeView !== "tree");
+
+        if (state.activeView === "ui") {
+          renderDashboard(state.currentData);
+          return;
+        }
+        if (state.activeView === "diagram") {
+          renderDiagramView(state.currentData);
+          return;
+        }
+        renderTreeView(state.currentData);
+      }
+
+      function renderDashboard(data) {
+        els.dashboardPanel.innerHTML = "";
+
+        if (data === null) {
+          els.dashboardPanel.appendChild(renderEmptyState());
+          return;
+        }
+
+        const result = renderNode("$", data, "Root", 0);
+        if (!result || !result.element) {
+          els.dashboardPanel.appendChild(renderNoMatchState());
+          return;
+        }
+
+        els.dashboardPanel.appendChild(result.element);
+      }
+
+      const ALT_TYPE_COLORS = {
+        string: "#166534",
+        number: "#92400e",
+        boolean: "#9d174d",
+        null: "#64748b",
+        object: "#1d4ed8",
+        array: "#047857"
+      };
+      let diagramCollapsed = new Set();
+      let diagramMaxDepth = 5;
+      let diagramTransform = { x: 40, y: 20, k: 1 };
+      let diagramPanBound = false;
+
+      function renderTreeView(data) {
+        els.treePanel.innerHTML = "";
+
+        if (data === null) {
+          els.treePanel.appendChild(renderEmptyState());
+          return;
+        }
+
+        const root = document.createElement("div");
+        root.className = "t-node";
+        drawAltTreeNode(data, null, [], root, 0, true);
+        els.treePanel.appendChild(root);
+        handleTreeSearch(state.searchQuery);
+      }
+
+      function renderDiagramView(data) {
+        if (data === null) {
+          els.diagramPanel.innerHTML = "";
+          els.diagramPanel.appendChild(renderEmptyState());
+          return;
+        }
+
+        ensureDiagramScaffold();
+        renderAltDiagram();
+      }
+
+      function ensureDiagramScaffold() {
+        if (document.getElementById("diagram-svg")) {
+          return;
+        }
+
+        els.diagramPanel.innerHTML = "";
+
+        const toolbar = document.createElement("div");
+        toolbar.id = "diagram-toolbar";
+        toolbar.innerHTML = "" +
+          "<span>Max depth:</span>" +
+          "<input type=\"range\" id=\"depth-slider\" min=\"1\" max=\"10\" value=\"" + String(diagramMaxDepth) + "\">" +
+          "<span id=\"depth-val\">" + String(diagramMaxDepth) + "</span>" +
+          "<button id=\"diagram-reset-btn\">Reset zoom</button>" +
+          "<button id=\"diagram-expand-btn\">Expand all</button>" +
+          "<button id=\"diagram-collapse-btn\">Collapse all</button>" +
+          "<span style=\"margin-left:auto;font-size:0.68rem;color:var(--text-muted)\">Click node to collapse · Scroll to zoom · Drag to pan</span>";
+
+        const wrap = document.createElement("div");
+        wrap.id = "diagram-svg-wrap";
+
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.id = "diagram-svg";
+        svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+
+        const tooltip = document.createElement("div");
+        tooltip.id = "diagram-tooltip";
+
+        wrap.appendChild(svg);
+        wrap.appendChild(tooltip);
+        els.diagramPanel.appendChild(toolbar);
+        els.diagramPanel.appendChild(wrap);
+
+        const depthSlider = document.getElementById("depth-slider");
+        const depthVal = document.getElementById("depth-val");
+        const resetBtn = document.getElementById("diagram-reset-btn");
+        const expandBtn = document.getElementById("diagram-expand-btn");
+        const collapseBtn = document.getElementById("diagram-collapse-btn");
+
+        [resetBtn, expandBtn, collapseBtn].forEach((btn) => {
+          btn.className = "btn-like";
+          btn.style.padding = "5px 9px";
+          btn.style.fontSize = "0.7rem";
+          btn.type = "button";
+        });
+
+        depthSlider.addEventListener("input", () => {
+          diagramMaxDepth = Number(depthSlider.value);
+          depthVal.textContent = String(diagramMaxDepth);
+          if (state.activeView === "diagram") {
+            renderAltDiagram();
+          }
+        });
+
+        resetBtn.addEventListener("click", () => {
+          diagramTransform = { x: 40, y: 20, k: 1 };
+          applyDiagramTransform();
+        });
+
+        expandBtn.addEventListener("click", () => {
+          diagramCollapsed.clear();
+          renderAltDiagram();
+        });
+
+        collapseBtn.addEventListener("click", () => {
+          const root = buildAltDiagramTree(state.currentData, "root", [], 0);
+          flattenAltNodes(root).forEach((node) => {
+            const targetValue = node.path.length ? getByArrayPath(node.path) : state.currentData;
+            const t = getValueType(targetValue);
+            if (node.children.length || t === "object" || t === "array") {
+              diagramCollapsed.add(node.id);
+            }
+          });
+          renderAltDiagram();
+        });
+
+        bindDiagramPanZoom();
+      }
+
+      function buildAltDiagramTree(value, key, pathArray, depth) {
+        const t = getValueType(value);
+        const id = pathArray.join("\u0000");
+        const node = { id, key, type: t, path: pathArray, depth, children: [] };
+        if (depth >= diagramMaxDepth) {
+          return node;
+        }
+
+        if (t === "object" && value) {
+          if (!diagramCollapsed.has(id)) {
+            Object.keys(value).forEach((k) => {
+              node.children.push(buildAltDiagramTree(value[k], String(k), pathArray.concat(k), depth + 1));
+            });
+          }
+        } else if (t === "array" && value) {
+          if (!diagramCollapsed.has(id)) {
+            value.slice(0, 30).forEach((item, i) => {
+              node.children.push(buildAltDiagramTree(item, String(i), pathArray.concat(i), depth + 1));
+            });
+            if (value.length > 30) {
+              node.children.push({
+                id: id + "__more",
+                key: "…and " + String(value.length - 30) + " more",
+                type: "null",
+                path: [],
+                depth: depth + 1,
+                children: [],
+                more: true
+              });
+            }
+          }
+        } else {
+          node.value = value;
+        }
+        return node;
+      }
+
+      function layoutAltDiagram(node, xOffset, yStart) {
+        const NODE_W = 160;
+        const NODE_H = 36;
+        const X_GAP = 200;
+        const Y_GAP = 10;
+        node.x = xOffset;
+        if (!node.children.length) {
+          node.y = yStart;
+          return yStart + NODE_H + Y_GAP;
+        }
+
+        let cursorY = yStart;
+        node.children.forEach((child) => {
+          cursorY = layoutAltDiagram(child, xOffset + X_GAP + NODE_W, cursorY);
+        });
+        const first = node.children[0];
+        const last = node.children[node.children.length - 1];
+        node.y = first.y + (last.y - first.y) / 2;
+        return cursorY;
+      }
+
+      function flattenAltNodes(node, out) {
+        const list = out || [];
+        list.push(node);
+        node.children.forEach((child) => flattenAltNodes(child, list));
+        return list;
+      }
+
+      function renderAltDiagram() {
+        const svg = document.getElementById("diagram-svg");
+        const wrap = document.getElementById("diagram-svg-wrap");
+        const tooltip = document.getElementById("diagram-tooltip");
+        if (!svg || !wrap || !tooltip || state.currentData === null) {
+          return;
+        }
+
+        svg.innerHTML = "";
+        tooltip.style.display = "none";
+
+        const root = buildAltDiagramTree(state.currentData, "root", [], 0);
+        layoutAltDiagram(root, 0, 0);
+        const nodes = flattenAltNodes(root);
+        const css = getComputedStyle(document.documentElement);
+        const diagramEdge = css.getPropertyValue("--diagram-edge").trim() || "#334155";
+        const diagramNodeBg = css.getPropertyValue("--diagram-node-bg").trim() || "#f8fafc";
+        const diagramKey = css.getPropertyValue("--diagram-key").trim() || "#1d4ed8";
+        const diagramText = css.getPropertyValue("--diagram-text").trim() || "#0f172a";
+
+        const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        group.id = "diagram-group";
+
+        const edges = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        nodes.forEach((node) => {
+          node.children.forEach((child) => {
+            const x1 = node.x + 160;
+            const y1 = node.y + 18;
+            const x2 = child.x;
+            const y2 = child.y + 18;
+            const mx = (x1 + x2) / 2;
+            const edge = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            edge.setAttribute("d", "M" + x1 + "," + y1 + " C" + mx + "," + y1 + " " + mx + "," + y2 + " " + x2 + "," + y2);
+            edge.setAttribute("fill", "none");
+            edge.setAttribute("stroke", diagramEdge);
+            edge.setAttribute("stroke-width", "1.5");
+            edges.appendChild(edge);
+          });
+        });
+        group.appendChild(edges);
+
+        nodes.forEach((node) => {
+          const nodeGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          nodeGroup.style.cursor = "pointer";
+
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("x", String(node.x));
+          rect.setAttribute("y", String(node.y));
+          rect.setAttribute("width", "160");
+          rect.setAttribute("height", "36");
+          rect.setAttribute("rx", "6");
+          rect.setAttribute("ry", "6");
+          rect.setAttribute("fill", diagramNodeBg);
+          rect.setAttribute("stroke", ALT_TYPE_COLORS[node.type] || diagramEdge);
+          rect.setAttribute("stroke-width", "1");
+          nodeGroup.appendChild(rect);
+
+          const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot.setAttribute("cx", String(node.x + 10));
+          dot.setAttribute("cy", String(node.y + 18));
+          dot.setAttribute("r", "4");
+          dot.setAttribute("fill", ALT_TYPE_COLORS[node.type] || "rgba(255,255,255,0.4)");
+          nodeGroup.appendChild(dot);
+
+          const keyTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          keyTxt.setAttribute("x", String(node.x + 20));
+          keyTxt.setAttribute("y", String(node.y + 13));
+          keyTxt.setAttribute("fill", node.more ? diagramText : diagramKey);
+          keyTxt.setAttribute("font-size", "11");
+          keyTxt.setAttribute("font-family", "monospace");
+          keyTxt.setAttribute("font-weight", "bold");
+          keyTxt.textContent = truncateSvgLabel(node.key, 16);
+          nodeGroup.appendChild(keyTxt);
+
+          const preview = getDiagramPreview(node);
+          if (preview) {
+            const valTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            valTxt.setAttribute("x", String(node.x + 20));
+            valTxt.setAttribute("y", String(node.y + 26));
+            valTxt.setAttribute("fill", preview.color);
+            valTxt.setAttribute("font-size", "10");
+            valTxt.setAttribute("font-family", "monospace");
+            valTxt.textContent = truncateSvgLabel(preview.text, 22);
+            nodeGroup.appendChild(valTxt);
+          }
+
+          if (diagramCollapsed.has(node.id) && !node.more) {
+            const marker = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            marker.setAttribute("x", String(node.x + 148));
+            marker.setAttribute("y", String(node.y + 22));
+            marker.setAttribute("fill", "var(--accent)");
+            marker.setAttribute("font-size", "12");
+            marker.setAttribute("text-anchor", "middle");
+            marker.textContent = "▸";
+            nodeGroup.appendChild(marker);
+          }
+
+          nodeGroup.addEventListener("click", (event) => {
+            event.stopPropagation();
+            if (node.more) {
+              return;
+            }
+            const value = node.path.length ? getByArrayPath(node.path) : state.currentData;
+            const t = getValueType(value);
+            if (t !== "object" && t !== "array") {
+              return;
+            }
+            if (diagramCollapsed.has(node.id)) {
+              diagramCollapsed.delete(node.id);
+            } else {
+              diagramCollapsed.add(node.id);
+            }
+            renderAltDiagram();
+          });
+
+          nodeGroup.addEventListener("mouseenter", (event) => {
+            const value = node.path.length ? getByArrayPath(node.path) : state.currentData;
+            const t = getValueType(value);
+            let content = "<b style=\"color:" + diagramKey + "\">" + escapeHtml(node.key) + "</b> <span style=\"color:" + (ALT_TYPE_COLORS[t] || diagramText) + "\">" + t + "</span>";
+            if (t !== "object" && t !== "array") {
+              content += "<br><span style=\"color:" + (ALT_TYPE_COLORS[t] || diagramText) + "\">" + escapeHtml(String(value).substring(0, 220)) + "</span>";
+            } else {
+              const count = t === "array" ? value.length : Object.keys(value || {}).length;
+              content += "<br>" + String(count) + " " + (t === "array" ? "items" : "keys");
+            }
+            tooltip.innerHTML = content;
+            const rectBounds = wrap.getBoundingClientRect();
+            tooltip.style.left = String(event.clientX - rectBounds.left + 12) + "px";
+            tooltip.style.top = String(event.clientY - rectBounds.top + 12) + "px";
+            tooltip.style.display = "block";
+          });
+
+          nodeGroup.addEventListener("mouseleave", () => {
+            tooltip.style.display = "none";
+          });
+
+          group.appendChild(nodeGroup);
+        });
+
+        svg.appendChild(group);
+        applyDiagramTransform();
+      }
+
+      function getDiagramPreview(node) {
+        const t = node.type;
+        if (t === "string") {
+          return { text: "\"" + String(node.value || "").substring(0, 25) + "\"", color: ALT_TYPE_COLORS.string };
+        }
+        if (t === "number") {
+          return { text: String(node.value), color: ALT_TYPE_COLORS.number };
+        }
+        if (t === "boolean") {
+          return { text: String(node.value), color: ALT_TYPE_COLORS.boolean };
+        }
+        if (t === "null") {
+          return { text: "null", color: ALT_TYPE_COLORS.null };
+        }
+        if (t === "object") {
+          const val = node.path.length ? getByArrayPath(node.path) : state.currentData;
+          return { text: "{" + String(Object.keys(val || {}).length) + " keys}", color: ALT_TYPE_COLORS.object };
+        }
+        if (t === "array") {
+          const val = node.path.length ? getByArrayPath(node.path) : state.currentData;
+          return { text: "[" + String((val || []).length) + " items]", color: ALT_TYPE_COLORS.array };
+        }
+        return null;
+      }
+
+      function truncateSvgLabel(text, maxLen) {
+        const raw = String(text);
+        return raw.length > maxLen ? raw.substring(0, maxLen) + "…" : raw;
+      }
+
+      function applyDiagramTransform() {
+        const group = document.getElementById("diagram-group");
+        if (!group) {
+          return;
+        }
+        group.setAttribute("transform", "translate(" + diagramTransform.x + "," + diagramTransform.y + ") scale(" + diagramTransform.k + ")");
+      }
+
+      function bindDiagramPanZoom() {
+        if (diagramPanBound) {
+          return;
+        }
+        const wrap = document.getElementById("diagram-svg-wrap");
+        if (!wrap) {
+          return;
+        }
+        let dragging = false;
+        let startX = 0;
+        let startY = 0;
+
+        wrap.addEventListener("mousedown", (event) => {
+          const t = event.target;
+          if (t === wrap || t.id === "diagram-svg" || t.tagName === "g" || t.tagName === "svg") {
+            dragging = true;
+            startX = event.clientX - diagramTransform.x;
+            startY = event.clientY - diagramTransform.y;
+          }
+        });
+
+        window.addEventListener("mousemove", (event) => {
+          if (!dragging) {
+            return;
+          }
+          diagramTransform.x = event.clientX - startX;
+          diagramTransform.y = event.clientY - startY;
+          applyDiagramTransform();
+        });
+
+        window.addEventListener("mouseup", () => {
+          dragging = false;
+        });
+
+        wrap.addEventListener("wheel", (event) => {
+          event.preventDefault();
+          const rect = wrap.getBoundingClientRect();
+          const mx = event.clientX - rect.left;
+          const my = event.clientY - rect.top;
+          const delta = event.deltaY > 0 ? 0.85 : 1.18;
+          const nextK = Math.max(0.1, Math.min(5, diagramTransform.k * delta));
+          diagramTransform.x = mx - (mx - diagramTransform.x) * nextK / diagramTransform.k;
+          diagramTransform.y = my - (my - diagramTransform.y) * nextK / diagramTransform.k;
+          diagramTransform.k = nextK;
+          applyDiagramTransform();
+        }, { passive: false });
+
+        diagramPanBound = true;
+      }
+
+      function drawAltTreeNode(value, key, pathArray, parentEl, depth, isRoot) {
+        const valueType = getValueType(value);
+        const isContainer = valueType === "object" || valueType === "array";
+        const node = document.createElement("div");
+        node.className = "t-node";
+
+        const row = document.createElement("div");
+        row.className = "t-row";
+
+        for (let i = 0; i < depth; i += 1) {
+          const indent = document.createElement("span");
+          indent.className = "t-indent";
+          row.appendChild(indent);
+        }
+
+        if (isContainer) {
+          const toggle = document.createElement("button");
+          toggle.className = "t-tog-btn";
+          toggle.type = "button";
+          toggle.textContent = "▾";
+          toggle.title = "Collapse";
+          toggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            toggleAltTreeNode(node, toggle);
+          });
+          row.appendChild(toggle);
+        } else {
+          const placeholder = document.createElement("span");
+          placeholder.className = "t-tog-ph";
+          row.appendChild(placeholder);
+        }
+
+        if (key !== null) {
+          const keyEl = document.createElement("span");
+          keyEl.className = "t-key";
+          keyEl.textContent = String(key);
+          keyEl.title = "Click to rename";
+          keyEl.addEventListener("click", () => renameAltTreeKey(keyEl, pathArray, String(key)));
+          row.appendChild(keyEl);
+          const colon = document.createElement("span");
+          colon.className = "t-colon";
+          colon.textContent = ":";
+          row.appendChild(colon);
+        }
+
+        const badge = document.createElement("span");
+        badge.className = "t-badge " + treeBadgeClass(valueType);
+        badge.textContent = valueType;
+        row.appendChild(badge);
+
+        if (isContainer) {
+          const bracket = document.createElement("span");
+          bracket.className = "t-bracket";
+          bracket.textContent = valueType === "object" ? "{" : "[";
+          row.appendChild(bracket);
+
+          const meta = document.createElement("span");
+          meta.className = "t-meta";
+          const count = valueType === "array" ? value.length : Object.keys(value).length;
+          meta.textContent = String(count) + " " + (count === 1 ? "item" : "items");
+          row.appendChild(meta);
+        } else {
+          const valueEl = document.createElement("span");
+          valueEl.className = "t-val t" + (valueType === "null" ? "nu" : valueType.charAt(0));
+          valueEl.textContent = valueType === "string" ? "\"" + String(value) + "\"" : String(value);
+          if (valueType !== "null") {
+            valueEl.title = "Click to edit";
+            valueEl.addEventListener("click", () => editAltTreeValue(valueEl, pathArray, value, valueType));
+          }
+          row.appendChild(valueEl);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "t-acts";
+
+        if (isContainer) {
+          const addBtn = document.createElement("button");
+          addBtn.className = "t-act t-add";
+          addBtn.type = "button";
+          addBtn.textContent = "+";
+          addBtn.title = "Add field";
+          addBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const path = arrayPathToPath(pathArray);
+            addItem(path, valueType === "array" ? "array" : "object");
+          });
+          actions.appendChild(addBtn);
+        }
+
+        if (!isRoot) {
+          const delBtn = document.createElement("button");
+          delBtn.className = "t-act t-del";
+          delBtn.type = "button";
+          delBtn.textContent = "x";
+          delBtn.title = "Delete";
+          delBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            removeAtPath(arrayPathToPath(pathArray));
+          });
+          actions.appendChild(delBtn);
+        }
+
+        row.appendChild(actions);
+        node.appendChild(row);
+
+        if (isContainer) {
+          const children = document.createElement("div");
+          children.className = "t-children";
+          if (valueType === "array") {
+            value.forEach((item, index) => drawAltTreeNode(item, String(index), pathArray.concat(index), children, depth + 1, false));
+          } else {
+            Object.keys(value).forEach((childKey) => {
+              drawAltTreeNode(value[childKey], childKey, pathArray.concat(childKey), children, depth + 1, false);
+            });
+          }
+          const closeRow = document.createElement("div");
+          closeRow.className = "t-row";
+          for (let i = 0; i < depth; i += 1) {
+            const indent = document.createElement("span");
+            indent.className = "t-indent";
+            closeRow.appendChild(indent);
+          }
+          const closeBracket = document.createElement("span");
+          closeBracket.className = "t-bracket";
+          closeBracket.textContent = valueType === "object" ? "}" : "]";
+          closeRow.appendChild(closeBracket);
+          children.appendChild(closeRow);
+          node.appendChild(children);
+        }
+
+        parentEl.appendChild(node);
+      }
+
+      function treeBadgeClass(valueType) {
+        if (valueType === "string") { return "t-bs"; }
+        if (valueType === "number") { return "t-bn"; }
+        if (valueType === "boolean") { return "t-bb"; }
+        if (valueType === "null") { return "t-bnu"; }
+        if (valueType === "object") { return "t-bo"; }
+        return "t-ba";
+      }
+
+      function toggleAltTreeNode(node, button) {
+        const children = node.querySelector(":scope > .t-children");
+        if (!children) {
+          return;
+        }
+        const collapsed = children.classList.toggle("t-collapsed");
+        button.textContent = collapsed ? "▸" : "▾";
+      }
+
+      function editAltTreeValue(node, pathArray, currentValue, valueType) {
+        if (node.contentEditable === "true") {
+          return;
+        }
+        node.contentEditable = "true";
+        node.textContent = valueType === "string" ? String(currentValue) : String(currentValue);
+        node.focus();
+
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        let finished = false;
+        const path = arrayPathToPath(pathArray);
+
+        const commit = () => {
+          if (finished) {
+            return;
+          }
+          finished = true;
+          node.contentEditable = "false";
+          const raw = node.textContent;
+          const coerced = coerceTreeValue(raw, valueType);
+          updateValueAtPath(path, coerced);
+        };
+
+        node.onblur = commit;
+        node.onkeydown = (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+          }
+          if (event.key === "Escape") {
+            finished = true;
+            node.contentEditable = "false";
+            node.textContent = valueType === "string" ? "\"" + String(currentValue) + "\"" : String(currentValue);
+          }
+        };
+      }
+
+      function coerceTreeValue(raw, valueType) {
+        if (valueType === "string") {
+          return raw;
+        }
+        if (valueType === "number") {
+          const num = Number(raw);
+          return Number.isNaN(num) ? raw : num;
+        }
+        if (valueType === "boolean") {
+          return String(raw).trim().toLowerCase() === "true";
+        }
+        return raw;
+      }
+
+      function renameAltTreeKey(keyNode, pathArray, oldKey) {
+        if (keyNode.querySelector("input")) {
+          return;
+        }
+        const parentPathArray = pathArray.slice(0, -1);
+        const parent = parentPathArray.length ? getByArrayPath(parentPathArray) : state.currentData;
+        if (Array.isArray(parent)) {
+          return;
+        }
+
+        const input = document.createElement("input");
+        input.className = "t-key-inp";
+        input.value = oldKey;
+        keyNode.style.display = "none";
+        keyNode.parentNode.insertBefore(input, keyNode.nextSibling);
+        input.focus();
+        input.select();
+
+        const commit = () => {
+          const newKey = input.value.trim();
+          if (newKey && newKey !== oldKey && !Object.prototype.hasOwnProperty.call(parent, newKey)) {
+            const ordered = {};
+            Object.entries(parent).forEach(([key, value]) => {
+              ordered[key === oldKey ? newKey : key] = value;
+            });
+            if (parentPathArray.length) {
+              const parentPath = arrayPathToPath(parentPathArray);
+              updateValueAtPath(parentPath, ordered);
+            } else {
+              state.currentData = ordered;
+              state.isDirty = true;
+              state.touchedPaths.add("$");
+              setStatus("Renamed key \"" + oldKey + "\" to \"" + newKey + "\".", "success");
+              renderAll();
+            }
+          } else {
+            input.remove();
+            keyNode.style.display = "";
+          }
+        };
+
+        input.onblur = commit;
+        input.onkeydown = (event) => {
+          if (event.key === "Enter") {
+            commit();
+          }
+          if (event.key === "Escape") {
+            input.remove();
+            keyNode.style.display = "";
+          }
+        };
+      }
+
+      function handleTreeSearch(term) {
+        const query = String(term || "").trim().toLowerCase();
+        const panel = els.treePanel;
+        if (!panel) {
+          return;
+        }
+        panel.querySelectorAll(".t-smatch").forEach((el) => el.classList.remove("t-smatch"));
+        if (!query) {
+          return;
+        }
+
+        panel.querySelectorAll(".t-key,.t-val").forEach((el) => {
+          if (el.textContent.toLowerCase().includes(query)) {
+            el.classList.add("t-smatch");
+            let parent = el.closest(".t-children");
+            while (parent) {
+              parent.classList.remove("t-collapsed");
+              const toggle = parent.parentElement.querySelector(":scope > .t-row > .t-tog-btn");
+              if (toggle) {
+                toggle.textContent = "▾";
+              }
+              parent = parent.parentElement.closest(".t-children");
+            }
+          }
+        });
+      }
+
+      function getByArrayPath(pathArray) {
+        let current = state.currentData;
+        for (let i = 0; i < pathArray.length; i += 1) {
+          current = current[pathArray[i]];
+        }
+        return current;
+      }
+
+      function arrayPathToPath(pathArray) {
+        let path = "$";
+        for (let i = 0; i < pathArray.length; i += 1) {
+          path = joinPath(path, pathArray[i]);
+        }
+        return path;
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function renderNode(path, value, keyName, depth) {
+        const valueType = getValueType(value);
+        const normalizedSearch = state.searchQuery.toLowerCase();
+        const keyText = keyName == null ? "" : String(keyName);
+
+        if (isPrimitive(value)) {
+          const stringValue = primitiveToString(value).toLowerCase();
+          const selfMatch = !normalizedSearch
+            || keyText.toLowerCase().includes(normalizedSearch)
+            || stringValue.includes(normalizedSearch)
+            || path.toLowerCase().includes(normalizedSearch);
+
+          if (!selfMatch) {
+            return null;
+          }
+
+          return {
+            hasMatch: selfMatch,
+            element: renderPrimitiveNode(path, keyText, value, selfMatch)
+          };
+        }
+
+        const entries = getEntries(value);
+        const childResults = [];
+        for (let i = 0; i < entries.length; i += 1) {
+          const entry = entries[i];
+          const childPath = joinPath(path, entry.key);
+          const rendered = renderNode(childPath, entry.value, entry.key, depth + 1);
+          if (rendered) {
+            childResults.push(rendered);
+          }
+        }
+
+        const selfMatch = !normalizedSearch
+          || keyText.toLowerCase().includes(normalizedSearch)
+          || path.toLowerCase().includes(normalizedSearch);
+
+        const hasMatch = selfMatch || childResults.length > 0;
+        if (!hasMatch) {
+          return null;
+        }
+
+        const isExpanded = isPathExpanded(path);
+        const node = document.createElement("section");
+        node.className = "node";
+
+        if (normalizedSearch && selfMatch) {
+          node.classList.add("match");
+        }
+        if (isPathTouched(path)) {
+          node.classList.add("edited");
+        }
+
+        const header = document.createElement("div");
+        header.className = "node-header";
+
+        const title = document.createElement("div");
+        title.className = "node-title";
+
+        const toggle = document.createElement("button");
+        toggle.className = "toggle";
+        toggle.type = "button";
+        toggle.textContent = isExpanded ? "▾" : "▸";
+        toggle.setAttribute("aria-label", isExpanded ? "Collapse" : "Expand");
+        toggle.addEventListener("click", () => {
+          togglePath(path);
+          renderDashboard(state.currentData);
+        });
+
+        const nameWrap = document.createElement("div");
+        nameWrap.style.minWidth = "0";
+
+        const name = document.createElement("div");
+        name.className = "name";
+        name.textContent = keyText;
+
+        const pathLabel = document.createElement("div");
+        pathLabel.className = "path";
+        pathLabel.textContent = path;
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = valueType + " · " + String(entries.length);
+
+        nameWrap.appendChild(name);
+        nameWrap.appendChild(pathLabel);
+        title.appendChild(toggle);
+        title.appendChild(nameWrap);
+
+        const controls = document.createElement("div");
+        controls.className = "node-controls";
+
+        if (valueType === "object") {
+          const addKeyBtn = miniButton("+ Key");
+          addKeyBtn.addEventListener("click", () => addItem(path, "object"));
+          controls.appendChild(addKeyBtn);
+        } else if (valueType === "array") {
+          const addItemBtn = miniButton("+ Item");
+          addItemBtn.addEventListener("click", () => addItem(path, "array"));
+          controls.appendChild(addItemBtn);
+        }
+
+        if (path !== "$") {
+          const removeBtn = miniButton("Remove");
+          removeBtn.addEventListener("click", () => removeAtPath(path));
+          controls.appendChild(removeBtn);
+        }
+
+        controls.appendChild(badge);
+
+        header.appendChild(title);
+        header.appendChild(controls);
+        node.appendChild(header);
+
+        if (isExpanded) {
+          const body = document.createElement("div");
+          body.className = "node-body";
+
+          const children = document.createElement("div");
+          children.className = "node-children";
+
+          const arrayObjectMode = valueType === "array" && entries.length > 0 && entries.every((entry) => getValueType(entry.value) === "object");
+
+          for (let i = 0; i < childResults.length; i += 1) {
+            const childEl = childResults[i].element;
+            let elementToAppend = childEl;
+            if (valueType === "array") {
+              elementToAppend = wrapArrayItem(path, i, entries.length, childEl);
+            }
+            if (arrayObjectMode && childEl.classList.contains("node")) {
+              childEl.classList.add("array-card");
+            }
+            children.appendChild(elementToAppend);
+          }
+
+          if (childResults.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.style.padding = "15px 10px";
+            empty.innerHTML = "<p style=\"margin:0;\">This " + valueType + " is empty.</p>";
+            body.appendChild(empty);
+          } else {
+            body.appendChild(children);
+          }
+
+          node.appendChild(body);
+        }
+
+        return { hasMatch, element: node };
+      }
+
+      function renderPrimitiveNode(path, keyName, value, selfMatch) {
+        const wrapper = document.createElement("section");
+        wrapper.className = "primitive";
+
+        if (selfMatch && state.searchQuery) {
+          wrapper.classList.add("match");
+        }
+        if (isPathTouched(path)) {
+          wrapper.classList.add("edited");
+        }
+
+        const row = document.createElement("div");
+        row.className = "primitive-row";
+
+        const nameCol = document.createElement("div");
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = keyName;
+
+        const pathLabel = document.createElement("div");
+        pathLabel.className = "path";
+        pathLabel.textContent = path;
+
+        nameCol.appendChild(name);
+        nameCol.appendChild(pathLabel);
+
+        const typeSelect = createTypeSelect(getValueType(value));
+
+        let valueInput = createValueInput(typeSelect.value, value);
+        const controlWrap = document.createElement("div");
+        controlWrap.appendChild(valueInput);
+
+        const controls = document.createElement("div");
+        controls.className = "inline-controls";
+
+        const applyBtn = miniButton("Apply");
+        applyBtn.addEventListener("click", () => {
+          const next = readInputValue(typeSelect.value, valueInput);
+          if (!next.ok) {
+            setPathError(path, next.error);
+            renderAll();
+            setStatus(next.error, "error");
+            return;
+          }
+          clearPathError(path);
+          updateValueAtPath(path, next.value);
+        });
+
+        const removeBtn = miniButton("Remove");
+        if (path === "$") {
+          removeBtn.disabled = true;
+        } else {
+          removeBtn.addEventListener("click", () => removeAtPath(path));
+        }
+
+        controls.appendChild(applyBtn);
+        controls.appendChild(removeBtn);
+
+        typeSelect.addEventListener("change", () => {
+          const nextSeed = valueInput && valueInput.value !== undefined ? valueInput.value : value;
+          const newInput = createValueInput(typeSelect.value, nextSeed);
+          controlWrap.innerHTML = "";
+          controlWrap.appendChild(newInput);
+          valueInput = newInput;
+          bindEnter(valueInput, applyBtn);
+        });
+
+        bindEnter(valueInput, applyBtn);
+
+        row.appendChild(nameCol);
+        row.appendChild(typeSelect);
+        row.appendChild(controlWrap);
+        row.appendChild(controls);
+        wrapper.appendChild(row);
+
+        const err = state.errors.get(path);
+        if (err) {
+          const errEl = document.createElement("div");
+          errEl.className = "error";
+          errEl.textContent = err;
+          wrapper.appendChild(errEl);
+        }
+
+        return wrapper;
+      }
+
+      function createTypeSelect(typeValue) {
+        const select = document.createElement("select");
+        ["string", "number", "boolean", "null"].forEach((type) => {
+          const option = document.createElement("option");
+          option.value = type;
+          option.textContent = type;
+          select.appendChild(option);
+        });
+        select.value = typeValue;
+        return select;
+      }
+
+      function createValueInput(type, value) {
+        if (type === "boolean") {
+          const select = document.createElement("select");
+          ["true", "false"].forEach((literal) => {
+            const option = document.createElement("option");
+            option.value = literal;
+            option.textContent = literal;
+            select.appendChild(option);
+          });
+          const seed = String(value).trim().toLowerCase();
+          select.value = (seed === "false" || seed === "0" || seed === "") ? "false" : "true";
+          return select;
+        }
+
+        const input = document.createElement("input");
+        input.type = "text";
+
+        if (type === "null") {
+          input.value = "null";
+          input.classList.add("input-readonly");
+          input.readOnly = true;
+          return input;
+        }
+
+        if (type === "number") {
+          input.placeholder = "Numeric value";
+          input.value = value !== undefined && value !== null ? String(value) : "";
+          return input;
+        }
+
+        input.placeholder = "String value";
+        input.value = value !== undefined && value !== null ? String(value) : "";
+        return input;
+      }
+
+      function readInputValue(type, inputEl) {
+        if (type === "null") {
+          return { ok: true, value: null };
+        }
+
+        if (type === "boolean") {
+          return { ok: true, value: String(inputEl.value) === "true" };
+        }
+
+        const raw = String(inputEl.value || "");
+
+        if (type === "number") {
+          if (!isNumericLiteral(raw.trim())) {
+            return { ok: false, error: "Invalid number literal. Keep only numeric content." };
+          }
+          return { ok: true, value: Number(raw) };
+        }
+
+        return { ok: true, value: raw };
+      }
+
+      function wrapArrayItem(arrayPath, index, length, childElement) {
+        const controls = document.createElement("div");
+        controls.className = "inline-controls";
+        controls.style.margin = "4px 0 8px 2px";
+
+        const up = miniButton("↑");
+        const down = miniButton("↓");
+        const del = miniButton("✕");
+
+        up.disabled = index === 0;
+        down.disabled = index >= length - 1;
+
+        up.addEventListener("click", () => moveArrayItem(arrayPath, index, -1));
+        down.addEventListener("click", () => moveArrayItem(arrayPath, index, 1));
+        del.addEventListener("click", () => removeAtPath(joinPath(arrayPath, index)));
+
+        controls.appendChild(up);
+        controls.appendChild(down);
+        controls.appendChild(del);
+
+        const holder = document.createElement("div");
+        holder.className = "array-item";
+        holder.appendChild(controls);
+        holder.appendChild(childElement);
+        return holder;
+      }
+
+      function updateValueAtPath(path, newValue) {
+        try {
+          if (path === "$") {
+            state.currentData = newValue;
+          } else {
+            const tokens = parsePath(path);
+            if (tokens.length === 0) {
+              throw new Error("Invalid path tokenization.");
+            }
+            const parentTokens = tokens.slice(0, tokens.length - 1);
+            const last = tokens[tokens.length - 1];
+            const parent = resolvePath(state.currentData, parentTokens);
+            if (parent === undefined || parent === null) {
+              throw new Error("Target parent not found for update.");
+            }
+            parent[last] = newValue;
+          }
+
+          state.isDirty = true;
+          state.touchedPaths.add(path);
+          setStatus("Updated value at " + path, "success");
+          renderAll();
+        } catch (error) {
+          setStatus("Update failed: " + error.message, "error");
+        }
+      }
+
+      function addItem(path, kind) {
+        if (state.currentData === null) {
+          return;
+        }
+
+        try {
+          const target = resolvePath(state.currentData, parsePath(path));
+
+          if (kind === "object") {
+            if (!isPlainObject(target)) {
+              throw new Error("Selected node is not an object.");
+            }
+
+            const key = window.prompt("New key name:");
+            if (key === null) {
+              return;
+            }
+
+            const trimmedKey = key.trim();
+            if (!trimmedKey) {
+              setStatus("Key cannot be empty.", "error");
+              return;
+            }
+
+            if (Object.prototype.hasOwnProperty.call(target, trimmedKey)) {
+              setStatus("Key already exists on object.", "error");
+              return;
+            }
+
+            const rawValue = window.prompt("Initial value (JSON literal, e.g. true, 15, null, \"text\"):", "null");
+            if (rawValue === null) {
+              return;
+            }
+
+            target[trimmedKey] = parseLooseLiteral(rawValue);
+            state.expandedPaths.add(path);
+            state.touchedPaths.add(joinPath(path, trimmedKey));
+            state.isDirty = true;
+            setStatus("Added key \"" + trimmedKey + "\".", "success");
+            renderAll();
+            return;
+          }
+
+          if (kind === "array") {
+            if (!Array.isArray(target)) {
+              throw new Error("Selected node is not an array.");
+            }
+
+            const rawValue = window.prompt("New item value (JSON literal):", "null");
+            if (rawValue === null) {
+              return;
+            }
+
+            target.push(parseLooseLiteral(rawValue));
+            state.expandedPaths.add(path);
+            state.touchedPaths.add(path);
+            state.isDirty = true;
+            setStatus("Added array item at " + path, "success");
+            renderAll();
+          }
+        } catch (error) {
+          setStatus("Add failed: " + error.message, "error");
+        }
+      }
+
+      function removeAtPath(path) {
+        if (path === "$") {
+          setStatus("Root node cannot be removed.", "error");
+          return;
+        }
+
+        try {
+          const tokens = parsePath(path);
+          const parentTokens = tokens.slice(0, tokens.length - 1);
+          const last = tokens[tokens.length - 1];
+          const parent = resolvePath(state.currentData, parentTokens);
+
+          if (parent === undefined || parent === null) {
+            throw new Error("Target parent not found.");
+          }
+
+          if (Array.isArray(parent)) {
+            parent.splice(Number(last), 1);
+          } else {
+            delete parent[last];
+          }
+
+          state.isDirty = true;
+          state.touchedPaths.add(path);
+          setStatus("Removed " + path, "success");
+          renderAll();
+        } catch (error) {
+          setStatus("Remove failed: " + error.message, "error");
+        }
+      }
+
+      function moveArrayItem(arrayPath, index, delta) {
+        try {
+          const array = resolvePath(state.currentData, parsePath(arrayPath));
+          if (!Array.isArray(array)) {
+            throw new Error("Target node is not an array.");
+          }
+
+          const to = index + delta;
+          if (to < 0 || to >= array.length) {
+            return;
+          }
+
+          const temp = array[index];
+          array[index] = array[to];
+          array[to] = temp;
+
+          state.isDirty = true;
+          state.touchedPaths.add(arrayPath);
+          renderAll();
+        } catch (error) {
+          setStatus("Reorder failed: " + error.message, "error");
+        }
+      }
+
+      function downloadJson(data, filename) {
+        const json = JSON.stringify(data, null, 2);
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+        setStatus("Downloaded " + filename, "success");
+      }
+
+      function computeStats(data) {
+        const stats = { keys: 0, objects: 0, arrays: 0, primitives: 0 };
+
+        (function walk(value) {
+          if (Array.isArray(value)) {
+            stats.arrays += 1;
+            stats.keys += value.length;
+            for (let i = 0; i < value.length; i += 1) {
+              walk(value[i]);
+            }
+            return;
+          }
+
+          if (isPlainObject(value)) {
+            stats.objects += 1;
+            const keys = Object.keys(value);
+            stats.keys += keys.length;
+            for (let i = 0; i < keys.length; i += 1) {
+              walk(value[keys[i]]);
+            }
+            return;
+          }
+
+          stats.primitives += 1;
+        })(data);
+
+        return stats;
+      }
+
+      function buildInitialExpandedPaths(data) {
+        const expanded = new Set(["$"]);
+        if (isPrimitive(data)) {
+          return expanded;
+        }
+
+        const entries = getEntries(data);
+        for (let i = 0; i < entries.length; i += 1) {
+          const entry = entries[i];
+          const childPath = joinPath("$", entry.key);
+          const size = entry.value && typeof entry.value === "object" ? getEntries(entry.value).length : 0;
+          if (size <= AUTO_EXPAND_CHILD_LIMIT) {
+            expanded.add(childPath);
+          }
+        }
+
+        return expanded;
+      }
+
+      function isPathExpanded(path) {
+        if (path === "$") {
+          return true;
+        }
+        return state.expandedPaths.has(path);
+      }
+
+      function togglePath(path) {
+        if (state.expandedPaths.has(path)) {
+          state.expandedPaths.delete(path);
+        } else {
+          state.expandedPaths.add(path);
+        }
+      }
+
+      function expandMatchingBranches(path, value, queryLower) {
+        if (!value || typeof value !== "object") {
+          return false;
+        }
+
+        const entries = getEntries(value);
+        let subtreeMatch = path.toLowerCase().includes(queryLower);
+
+        for (let i = 0; i < entries.length; i += 1) {
+          const entry = entries[i];
+          const childPath = joinPath(path, entry.key);
+          const childValue = entry.value;
+          const keyMatch = String(entry.key).toLowerCase().includes(queryLower);
+
+          let valueMatch = false;
+          if (isPrimitive(childValue)) {
+            valueMatch = primitiveToString(childValue).toLowerCase().includes(queryLower);
+          }
+
+          const childSubtreeMatch = expandMatchingBranches(childPath, childValue, queryLower);
+          if (keyMatch || valueMatch || childSubtreeMatch) {
+            state.expandedPaths.add(path);
+            state.expandedPaths.add(childPath);
+            subtreeMatch = true;
+          }
+        }
+
+        return subtreeMatch;
+      }
+
+      function parsePath(path) {
+        if (path === "$") {
+          return [];
+        }
+        if (!path || path[0] !== "$") {
+          throw new Error("Path must start with $.");
+        }
+
+        const tokens = [];
+        let i = 1;
+
+        while (i < path.length) {
+          const char = path[i];
+
+          if (char === ".") {
+            i += 1;
+            let identifier = "";
+            while (i < path.length && path[i] !== "." && path[i] !== "[") {
+              identifier += path[i];
+              i += 1;
+            }
+            if (!identifier) {
+              throw new Error("Invalid dot segment in path: " + path);
+            }
+            tokens.push(identifier);
+            continue;
+          }
+
+          if (char === "[") {
+            i += 1;
+            if (i >= path.length) {
+              throw new Error("Invalid bracket segment in path: " + path);
+            }
+
+            const q = path[i];
+            if (q === '"' || q === "'") {
+              i += 1;
+              let str = "";
+              while (i < path.length) {
+                const c = path[i];
+                if (c === "\\") {
+                  const next = path[i + 1];
+                  if (next === undefined) {
+                    throw new Error("Invalid escape in path string segment.");
+                  }
+                  str += next;
+                  i += 2;
+                  continue;
+                }
+                if (c === q) {
+                  i += 1;
+                  break;
+                }
+                str += c;
+                i += 1;
+              }
+              if (path[i] !== "]") {
+                throw new Error("Unclosed string bracket path: " + path);
+              }
+              i += 1;
+              tokens.push(str);
+              continue;
+            }
+
+            let numberLiteral = "";
+            while (i < path.length && path[i] !== "]") {
+              numberLiteral += path[i];
+              i += 1;
+            }
+            if (path[i] !== "]") {
+              throw new Error("Unclosed numeric bracket path: " + path);
+            }
+            i += 1;
+            if (!/^\d+$/.test(numberLiteral)) {
+              throw new Error("Invalid array index in path: " + numberLiteral);
+            }
+            tokens.push(Number(numberLiteral));
+            continue;
+          }
+
+          throw new Error("Unexpected path character \"" + char + "\" in " + path);
+        }
+
+        return tokens;
+      }
+
+      function resolvePath(root, tokens) {
+        let current = root;
+        for (let i = 0; i < tokens.length; i += 1) {
+          if (current === undefined || current === null) {
+            return undefined;
+          }
+          current = current[tokens[i]];
+        }
+        return current;
+      }
+
+      function joinPath(base, key) {
+        if (typeof key === "number") {
+          return base + "[" + String(key) + "]";
+        }
+
+        const raw = String(key);
+        if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(raw)) {
+          return base + "." + raw;
+        }
+
+        const escaped = raw.replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
+        return base + "[\"" + escaped + "\"]";
+      }
+
+      function getEntries(value) {
+        if (Array.isArray(value)) {
+          return value.map((entry, index) => ({ key: index, value: entry }));
+        }
+        if (isPlainObject(value)) {
+          return Object.keys(value).map((key) => ({ key: key, value: value[key] }));
+        }
+        return [];
+      }
+
+      function getValueType(value) {
+        if (value === null) {
+          return "null";
+        }
+        if (Array.isArray(value)) {
+          return "array";
+        }
+        return typeof value === "object" ? "object" : typeof value;
+      }
+
+      function isPrimitive(value) {
+        return value === null || typeof value !== "object";
+      }
+
+      function isPlainObject(value) {
+        return value !== null && typeof value === "object" && !Array.isArray(value);
+      }
+
+      function primitiveToString(value) {
+        if (value === null) {
+          return "null";
+        }
+        return String(value);
+      }
+
+      function parseLooseLiteral(raw) {
+        const trimmed = String(raw).trim();
+        if (!trimmed) {
+          return "";
+        }
+
+        if (trimmed === "true") {
+          return true;
+        }
+        if (trimmed === "false") {
+          return false;
+        }
+        if (trimmed === "null") {
+          return null;
+        }
+        if (isNumericLiteral(trimmed)) {
+          return Number(trimmed);
+        }
+
+        try {
+          return JSON.parse(trimmed);
+        } catch (_error) {
+          return raw;
+        }
+      }
+
+      function isNumericLiteral(text) {
+        if (!text) {
+          return false;
+        }
+        return /^[-+]?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(text);
+      }
+
+      function looksLikeJson(file) {
+        const name = String(file.name || "").toLowerCase();
+        const type = String(file.type || "").toLowerCase();
+        return name.endsWith(".json") || type.includes("json") || type === "";
+      }
+
+      function miniButton(label) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = label;
+        return btn;
+      }
+
+      function bindEnter(inputEl, buttonEl) {
+        if (!inputEl || inputEl.tagName !== "INPUT") {
+          return;
+        }
+        inputEl.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            buttonEl.click();
+          }
+        });
+      }
+
+      function cloneDeep(value) {
+        return JSON.parse(JSON.stringify(value));
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes)) {
+          return "-";
+        }
+        if (bytes < 1024) {
+          return bytes + " B";
+        }
+        const units = ["KB", "MB", "GB"];
+        let size = bytes / 1024;
+        let unitIndex = 0;
+        while (size >= 1024 && unitIndex < units.length - 1) {
+          size /= 1024;
+          unitIndex += 1;
+        }
+        return size.toFixed(size > 99 ? 0 : 1) + " " + units[unitIndex];
+      }
+
+      function renderEmptyState() {
+        const wrap = document.createElement("div");
+        wrap.className = "empty";
+        wrap.innerHTML = "<h2>No JSON loaded</h2><p>Load a JSON export from PowerShell to start building your dashboard.</p>";
+        return wrap;
+      }
+
+      function renderNoMatchState() {
+        const noResults = document.createElement("div");
+        noResults.className = "empty";
+        noResults.innerHTML = "<h2>No matches found</h2><p>Change the search query or clear filters.</p>";
+        return noResults;
+      }
+
+      function setStatus(text, type) {
+        state.status = { text: text, type: type || "info" };
+        renderStatus();
+      }
+
+      function renderStatus() {
+        els.statusText.textContent = state.status.text;
+        els.statusText.className = "status " + state.status.type;
+      }
+
+      function renderDirtyIndicator() {
+        if (state.isDirty) {
+          els.dirtyIndicator.classList.add("on");
+          els.dirtyIndicator.textContent = "Unsaved Changes";
+          return;
+        }
+        els.dirtyIndicator.classList.remove("on");
+        els.dirtyIndicator.textContent = "No Changes";
+      }
+
+      function buildDownloadName() {
+        const source = state.sourceName || "policy-export.json";
+        const base = source.toLowerCase().endsWith(".json") ? source.slice(0, -5) : source;
+        return base + "-edited.json";
+      }
+
+      function setPathError(path, message) {
+        state.errors.set(path, message);
+      }
+
+      function clearPathError(path) {
+        state.errors.delete(path);
+      }
+
+      function isPathTouched(path) {
+        if (state.touchedPaths.has(path)) {
+          return true;
+        }
+        for (const touched of state.touchedPaths) {
+          if (touched.startsWith(path + ".") || touched.startsWith(path + "[")) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function normalizeHex(input, fallback) {
+        const raw = String(input || "").trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
+          return raw.toLowerCase();
+        }
+        if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+          return "#" + raw[1] + raw[1] + raw[2] + raw[2] + raw[3] + raw[3];
+        }
+        return fallback;
+      }
+
+      function hexToRgb(hex) {
+        const clean = normalizeHex(hex, "#000000");
+        return {
+          r: parseInt(clean.slice(1, 3), 16),
+          g: parseInt(clean.slice(3, 5), 16),
+          b: parseInt(clean.slice(5, 7), 16)
+        };
+      }
+
+      function rgbToHex(r, g, b) {
+        const toHex = (n) => {
+          const clamped = Math.max(0, Math.min(255, Math.round(n)));
+          return clamped.toString(16).padStart(2, "0");
+        };
+        return "#" + toHex(r) + toHex(g) + toHex(b);
+      }
+
+      function mixHex(colorA, colorB, weightA) {
+        const a = hexToRgb(colorA);
+        const b = hexToRgb(colorB);
+        const w = Math.max(0, Math.min(1, Number(weightA)));
+        return rgbToHex(
+          a.r * w + b.r * (1 - w),
+          a.g * w + b.g * (1 - w),
+          a.b * w + b.b * (1 - w)
+        );
+      }
+
+      function luminance(hex) {
+        const rgb = hexToRgb(hex);
+        const channel = (v) => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
+      }
+
+      function readableTextForBg(bgHex) {
+        return luminance(bgHex) > 0.43 ? "#0f172a" : "#e2e8f0";
+      }
+
+      function applyThemeFromConfig() {
+        const customerTheme = window.CUSTOMER_CONFIG || null;
+        const policyTheme = window.PolicyBuilderTheme || null;
+        const source = policyTheme || customerTheme;
+
+        const merged = {
+          brandTitle: DEFAULT_THEME.brandTitle,
+          brandSubtitle: DEFAULT_THEME.brandSubtitle,
+          pageTitle: DEFAULT_THEME.pageTitle,
+          fontSans: DEFAULT_THEME.fontSans,
+          fontMono: DEFAULT_THEME.fontMono,
+          colors: Object.assign({}, DEFAULT_THEME.colors),
+          cssVars: {}
+        };
+
+        if (source && typeof source === "object") {
+          if (source.brandTitle) {
+            merged.brandTitle = source.brandTitle;
+          }
+          if (source.brandSubtitle) {
+            merged.brandSubtitle = source.brandSubtitle;
+          }
+          if (source.pageTitle) {
+            merged.pageTitle = source.pageTitle;
+          }
+          if (source.fontSans) {
+            merged.fontSans = source.fontSans;
+          }
+          if (source.fontMono) {
+            merged.fontMono = source.fontMono;
+          }
+
+          if (source.productName && !source.brandTitle) {
+            merged.brandTitle = source.productName;
+          }
+          if (source.tagline && !source.brandSubtitle) {
+            merged.brandSubtitle = source.tagline;
+          }
+          if (source.pageTitle) {
+            merged.pageTitle = source.pageTitle;
+          }
+
+          if (source.colors && typeof source.colors === "object") {
+            Object.assign(merged.colors, source.colors);
+          }
+
+          if (source.cssVars && typeof source.cssVars === "object") {
+            merged.cssVars = source.cssVars;
+          }
+
+          if (source.googleFontsUrl) {
+            injectFontLink(source.googleFontsUrl);
+          }
+        }
+
+        document.body.classList.add("solid-theme");
+
+        document.title = merged.pageTitle;
+        els.brandTitle.textContent = merged.brandTitle;
+        els.brandSubtitle.textContent = merged.brandSubtitle;
+
+        const primary = normalizeHex(merged.colors.primary, DEFAULT_THEME.colors.primary);
+        const primaryDark = normalizeHex(merged.colors.primaryDark || primary, DEFAULT_THEME.colors.primaryDark);
+        const primaryLight = normalizeHex(merged.colors.primaryLight || merged.colors.accentXlight, DEFAULT_THEME.colors.primaryLight);
+        const accent = normalizeHex(merged.colors.accent, DEFAULT_THEME.colors.accent);
+        const accentLight = normalizeHex(merged.colors.accentLight || merged.colors.accentXlight, DEFAULT_THEME.colors.accentLight);
+        const accentXlight = normalizeHex(merged.colors.accentXlight || accentLight, DEFAULT_THEME.colors.accentXlight);
+        const secondary = normalizeHex(merged.colors.secondary, DEFAULT_THEME.colors.secondary);
+        const tertiary = normalizeHex(merged.colors.tertiary, DEFAULT_THEME.colors.tertiary);
+        const highlight = normalizeHex(merged.colors.highlight, DEFAULT_THEME.colors.highlight);
+
+        const isDarkTheme = luminance(primaryDark) < 0.22 || luminance(primary) < 0.2;
+
+        const pageTop = isDarkTheme
+          ? mixHex(primaryDark, "#020617", 0.62)
+          : mixHex("#ffffff", accentXlight, 0.8);
+        const pageBottom = isDarkTheme
+          ? mixHex(primary, "#020617", 0.68)
+          : mixHex("#ffffff", primaryLight, 0.76);
+        const card = isDarkTheme
+          ? mixHex(primaryDark, "#111827", 0.68)
+          : mixHex("#ffffff", accentLight, 0.9);
+        const cardStrong = isDarkTheme
+          ? mixHex(card, "#0b1220", 0.7)
+          : mixHex("#ffffff", primaryLight, 0.82);
+        const stroke = isDarkTheme
+          ? mixHex("#94a3b8", card, 0.25)
+          : mixHex(primaryDark, "#cbd5e1", 0.25);
+        const text = isDarkTheme ? "#e5e7eb" : readableTextForBg(card);
+        const textMuted = mixHex(text, card, isDarkTheme ? 0.55 : 0.46);
+        const btnBg = isDarkTheme
+          ? mixHex(cardStrong, primaryLight, 0.9)
+          : mixHex(card, accentLight, 0.8);
+        const btnBgHover = isDarkTheme
+          ? mixHex(btnBg, "#ffffff", 0.86)
+          : mixHex(cardStrong, accentLight, 0.7);
+        const btnBorder = isDarkTheme
+          ? mixHex(accentLight, card, 0.3)
+          : mixHex(accent, "#cbd5e1", 0.32);
+        const tabActiveBg = isDarkTheme
+          ? mixHex(accent, card, 0.3)
+          : mixHex(accentLight, "#ffffff", 0.58);
+        const tabActiveBorder = isDarkTheme
+          ? mixHex(accentLight, card, 0.4)
+          : mixHex(accent, "#ffffff", 0.44);
+        const diagramNodeBg = isDarkTheme
+          ? mixHex(cardStrong, primaryDark, 0.72)
+          : mixHex(cardStrong, "#ffffff", 0.82);
+        const diagramEdge = isDarkTheme
+          ? mixHex(text, card, 0.55)
+          : mixHex(text, "#64748b", 0.78);
+        const diagramKey = isDarkTheme
+          ? mixHex(accentLight, text, 0.5)
+          : mixHex(accent, text, 0.68);
+        const diagramText = text;
+        const diagramTipBg = isDarkTheme
+          ? mixHex(cardStrong, "#020617", 0.72)
+          : mixHex(primaryDark, "#0f172a", 0.78);
+        const treeKey = mixHex(accent, isDarkTheme ? "#93c5fd" : "#1e3a8a", isDarkTheme ? 0.52 : 0.63);
+        const treeStr = mixHex(tertiary, isDarkTheme ? "#4ade80" : "#14532d", isDarkTheme ? 0.58 : 0.65);
+        const treeNum = mixHex(highlight, isDarkTheme ? "#fbbf24" : "#78350f", isDarkTheme ? 0.58 : 0.63);
+        const treeBool = mixHex(secondary, isDarkTheme ? "#f472b6" : "#9f1239", isDarkTheme ? 0.54 : 0.58);
+        const treeNull = isDarkTheme
+          ? mixHex(textMuted, "#94a3b8", 0.5)
+          : mixHex(textMuted, "#475569", 0.68);
+
+        const root = document.documentElement;
+        root.style.setProperty("--ui", merged.fontSans);
+        root.style.setProperty("--mono", merged.fontMono);
+
+        root.style.setProperty("--bg-a", pageTop);
+        root.style.setProperty("--bg-b", pageBottom);
+        root.style.setProperty("--bg-c", accentXlight);
+        root.style.setProperty("--card", card);
+        root.style.setProperty("--card-strong", cardStrong);
+        root.style.setProperty("--stroke", stroke);
+        root.style.setProperty("--text", text);
+        root.style.setProperty("--text-muted", textMuted);
+        root.style.setProperty("--accent", accent);
+        root.style.setProperty("--accent-2", normalizeHex(merged.colors.accentDark || primary, accent));
+        root.style.setProperty("--danger", secondary);
+        root.style.setProperty("--ok", tertiary);
+        root.style.setProperty("--warn", highlight);
+        root.style.setProperty("--btn-bg", btnBg);
+        root.style.setProperty("--btn-bg-hover", btnBgHover);
+        root.style.setProperty("--btn-border", btnBorder);
+        root.style.setProperty("--btn-text", text);
+        root.style.setProperty("--tab-bg", card);
+        root.style.setProperty("--tab-text", textMuted);
+        root.style.setProperty("--tab-active-bg", tabActiveBg);
+        root.style.setProperty("--tab-active-border", tabActiveBorder);
+        root.style.setProperty("--surface-muted", cardStrong);
+        root.style.setProperty("--surface-muted-2", pageBottom);
+        root.style.setProperty("--diagram-edge", diagramEdge);
+        root.style.setProperty("--diagram-node-bg", diagramNodeBg);
+        root.style.setProperty("--diagram-key", diagramKey);
+        root.style.setProperty("--diagram-text", diagramText);
+        root.style.setProperty("--diagram-tip-bg", diagramTipBg);
+        root.style.setProperty("--tree-key-color", treeKey);
+        root.style.setProperty("--tree-str-color", treeStr);
+        root.style.setProperty("--tree-num-color", treeNum);
+        root.style.setProperty("--tree-bool-color", treeBool);
+        root.style.setProperty("--tree-null-color", treeNull);
+
+        const cssVarKeys = Object.keys(merged.cssVars);
+        for (let i = 0; i < cssVarKeys.length; i += 1) {
+          const varName = cssVarKeys[i];
+          const value = merged.cssVars[varName];
+          if (varName.startsWith("--") && typeof value === "string") {
+            root.style.setProperty(varName, value);
+          }
+        }
+      }
+
+      function injectFontLink(url) {
+        try {
+          const safe = String(url || "").trim();
+          if (!safe) {
+            return;
+          }
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = safe;
+          document.head.appendChild(link);
+        } catch (_error) {
+          // Ignore font loading errors and keep default fonts.
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
