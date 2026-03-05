@@ -17,6 +17,15 @@
   --radius:6px;--radius-lg:10px;
   --mono:'Cascadia Code','JetBrains Mono','Fira Code',monospace;
 }
+body[data-theme="light"]{
+  --bg:#f4f6fb;--surface:#ffffff;--surface2:#edf1f8;--surface3:#e3e9f3;
+  --border:#c7d2e5;--border2:#b5c2da;
+  --accent:#3568e5;--accent2:#1f4fcb;
+  --danger:#c74040;--success:#2f8c67;--warning:#b67928;--info:#2c8ab0;
+  --muted:#64748b;--text:#1f2937;--text2:#475569;--text3:#64748b;
+  --key:#1467b8;--str:#1e7f45;--num:#9a6700;--bool:#a6267f;
+  --null:#6b7280;
+}
 html,body{height:100%;font-family:'Segoe UI',system-ui,sans-serif;font-size:13px}
 body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100vh;overflow:hidden}
 
@@ -358,6 +367,7 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;h
     <button class="btn" id="vbtn-tree" role="tab" aria-controls="tree-view" onclick="switchView('tree')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M12 8v6"/><path d="M12 14h6"/><path d="M18 14v6"/><circle cx="6" cy="4" r="1.5"/><circle cx="12" cy="8" r="1.5"/><circle cx="18" cy="14" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg><span>Tree</span></button>
     <button class="btn" id="vbtn-raw" role="tab" aria-controls="raw-view" onclick="switchView('raw')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6"/><path d="M10 16h6"/></svg><span>Raw</span></button>
   </div>
+  <button class="btn undo-redo" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to light theme" title="Switch to light theme" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   <div id="search-wrap">
     <label for="search-input" class="sr-only">Search JSON</label>
     <input type="text" id="search-input" placeholder="Search…" oninput="handleSearch(this.value)"/>
@@ -472,6 +482,7 @@ let jsonData=null, originalData=null, fileName='untitled.json', isDirty=false, v
 let touchedPaths=new Set();
 let cardMode='nested';
 let advancedMode=false;
+let themeMode='dark';
 let cachedSize=0;
 let searchDebounce=null;
 
@@ -522,6 +533,11 @@ try{
 try{
   advancedMode=localStorage.getItem('policybuilder.advancedMode')==='true';
 }catch(err){logNonFatal('localStorage.getItem(policybuilder.advancedMode)',err);}
+try{
+  const savedTheme=localStorage.getItem('policybuilder.theme');
+  if(savedTheme==='light'||savedTheme==='dark')themeMode=savedTheme;
+}catch(err){logNonFatal('localStorage.getItem(policybuilder.theme)',err);}
+applyTheme();
 
 /* ══════════════════════════════════════════════════
    FILE I/O
@@ -763,6 +779,29 @@ function toggleAdvancedMode(){
   catch(err){logNonFatal('localStorage.setItem(policybuilder.advancedMode)',err);}
   updateAdvancedModeUI();
   if(jsonData)rerenderStructuredViews();
+}
+function applyTheme(){
+  document.body.setAttribute('data-theme',themeMode);
+  updateThemeUI();
+}
+const THEME_ICON_MOON='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const THEME_ICON_SUN='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>';
+function updateThemeUI(){
+  const btn=document.getElementById('theme-btn');
+  if(!btn)return;
+  const isLight=themeMode==='light';
+  btn.innerHTML=isLight?THEME_ICON_SUN:THEME_ICON_MOON;
+  const nextLabel=isLight?'Switch to dark theme':'Switch to light theme';
+  btn.setAttribute('aria-label',nextLabel);
+  btn.setAttribute('title',nextLabel);
+  btn.classList.toggle('active',isLight);
+  btn.setAttribute('aria-pressed',isLight?'true':'false');
+}
+function toggleTheme(){
+  themeMode=themeMode==='light'?'dark':'light';
+  applyTheme();
+  try{localStorage.setItem('policybuilder.theme',themeMode);}
+  catch(err){logNonFatal('localStorage.setItem(policybuilder.theme)',err);}
 }
 function updateAdvancedModeUI(){
   ['advanced-mode-btn','dash-advanced-btn','tree-advanced-btn'].forEach(id=>{
