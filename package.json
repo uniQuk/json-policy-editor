@@ -1,0 +1,9 @@
+{
+  "name": "policybuilder2",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Policy Builder split-source site with offline single-file build",
+  "scripts": {
+    "build:offline": "node scripts/build-offline.mjs"
+  }
+}

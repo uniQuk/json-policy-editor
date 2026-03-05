@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Policy Builder</title>
+<link rel="stylesheet" href="./policybuilder.css"/>
+</head>
+<body>
+<div id="toolbar">
+  <h1><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v10l-7 4-7-4V7z"/></svg><span>Policy Builder</span></h1>
+  <div class="tb-sep"></div>
+  <button class="btn primary" onclick="document.getElementById('file-input').click()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v9H3z"/><path d="M3 9h18"/></svg><span>Open JSON</span></button>
+  <input type="file" id="file-input" accept=".json,application/json" title="Open JSON file"/>
+  <button class="btn" onclick="newDocument()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12 11v6"/><path d="M9 14h6"/></svg><span>New</span></button>
+  <div class="tb-sep"></div>
+  <button class="btn" id="save-btn" onclick="saveFile()" disabled aria-label="Save file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14l2 2v16H3V3z"/><path d="M7 3v6h10V3"/><path d="M8 21v-7h8v7"/></svg><span>Save</span></button>
+  <button class="btn" id="copy-btn" onclick="copyJson()" disabled aria-label="Copy JSON to clipboard"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="1.5"/><path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
+  <button class="btn" id="reset-btn" onclick="resetDocument()" disabled aria-label="Reset to original"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v6h-6"/></svg><span>Reset</span></button>
+  <div class="tb-sep"></div>
+  <button class="btn undo-redo" id="undo-btn" onclick="undo()" disabled title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12a4 4 0 0 1 0 8H8"/><path d="M4 8l4-4M4 8l4 4"/></svg></button>
+  <button class="btn undo-redo" id="redo-btn" onclick="redo()" disabled title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8H8a4 4 0 0 0 0 8h8"/><path d="M20 8l-4-4M20 8l-4 4"/></svg></button>
+  <div class="tb-sep"></div>
+  <div class="view-group" role="tablist" aria-label="Editor views">
+    <button class="btn" id="vbtn-dashboard" role="tab" aria-controls="dashboard-view" onclick="switchView('dashboard')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.2"/><rect x="13" y="3" width="8" height="8" rx="1.2"/><rect x="3" y="13" width="8" height="8" rx="1.2"/><rect x="13" y="13" width="8" height="8" rx="1.2"/></svg><span>Dashboard</span></button>
+    <button class="btn" id="vbtn-diagram" role="tab" aria-controls="diagram-view" onclick="switchView('diagram')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6h8"/><path d="M7.5 7.5l3.5 8"/><path d="M16.5 7.5L13 15.5"/></svg><span>Diagram</span></button>
+    <button class="btn" id="vbtn-tree" role="tab" aria-controls="tree-view" onclick="switchView('tree')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M12 8v6"/><path d="M12 14h6"/><path d="M18 14v6"/><circle cx="6" cy="4" r="1.5"/><circle cx="12" cy="8" r="1.5"/><circle cx="18" cy="14" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg><span>Tree</span></button>
+    <button class="btn" id="vbtn-raw" role="tab" aria-controls="raw-view" onclick="switchView('raw')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6"/><path d="M10 16h6"/></svg><span>Raw</span></button>
+  </div>
+  <button class="btn undo-redo" id="theme-btn" onclick="toggleTheme()" aria-label="Switch to light theme" title="Switch to light theme" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  <div id="search-wrap">
+    <label for="search-input" class="sr-only">Search JSON</label>
+    <input type="text" id="search-input" placeholder="Search…" oninput="handleSearch(this.value)"/>
+    <span id="search-count"></span>
+    <span id="file-label">No file</span>
+  </div>
+</div>
+
+<div id="main">
+  <div id="drop-zone">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4">
+      <rect x="8" y="4" width="36" height="52" rx="4"/>
+      <path d="M28 4l16 16H28V4z"/>
+      <line x1="16" y1="32" x2="36" y2="32"/><line x1="16" y1="39" x2="36" y2="39"/><line x1="16" y1="46" x2="28" y2="46"/>
+    </svg>
+    <h2>Drop a JSON file here</h2>
+    <p>or click <strong>Open JSON</strong> above</p>
+  </div>
+
+  <div id="dashboard-view"></div>
+
+  <div id="diagram-view">
+    <div id="diagram-toolbar">
+      <span>Max depth:</span>
+      <input type="range" id="depth-slider" min="1" max="10" value="5" oninput="onDepthChange(this.value)" title="Maximum diagram depth"/>
+      <span id="depth-val">5</span>
+      <div class="tb-sep"></div>
+      <button class="btn" onclick="diagramReset()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 5v3"/><path d="M12 16v3"/><path d="M5 12h3"/><path d="M16 12h3"/></svg><span>Reset zoom</span></button>
+      <button class="btn" onclick="diagramExpandAll()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/></svg><span>Expand all</span></button>
+      <button class="btn" onclick="diagramCollapseAll()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12h8"/></svg><span>Collapse all</span></button>
+      <span style="margin-left:auto;font-size:10px;color:var(--text3)">Click node to collapse · Scroll to zoom · Drag background to pan</span>
+    </div>
+    <div id="diagram-svg-wrap">
+      <svg id="diagram-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="diagram-tooltip"></div>
+    </div>
+  </div>
+
+  <div id="tree-view"></div>
+
+  <div id="raw-view">
+    <div class="raw-acts">
+      <button class="btn primary" onclick="applyRaw()">Apply</button>
+      <button class="btn" onclick="formatRaw()">Format</button>
+      <button class="btn" onclick="minifyRaw()">Minify</button>
+      <span id="raw-status"></span>
+    </div>
+    <textarea id="raw-ed" spellcheck="false" oninput="onRawInput()" onkeydown="rawKD(event)" title="Raw JSON editor"></textarea>
+  </div>
+</div>
+
+<div id="statusbar" role="status" aria-live="polite" aria-label="Editor status">
+  <div class="sdot" id="sdot" aria-hidden="true"></div>
+  <span id="stext">Ready — drop a JSON file or click Open JSON</span>
+  <span style="margin-left:auto" id="sinfo"></span>
+</div>
+
+<div id="modal-ov" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal" id="modal">
+    <h2 id="modal-title">Add Field</h2>
+    <div class="mf" id="mf-key">
+      <label>Key</label><input type="text" id="m-key" placeholder="field_name"/>
+    </div>
+    <div class="mf">
+      <label for="m-type">Type</label>
+      <select id="m-type" onchange="mTypeChange()" title="Select field type">
+        <option value="string">String</option>
+        <option value="number">Number</option>
+        <option value="boolean">Boolean</option>
+        <option value="null">Null</option>
+        <option value="object">Object {}</option>
+        <option value="array">Array []</option>
+      </select>
+    </div>
+    <div class="mf" id="mf-val">
+      <label>Value</label>
+      <input type="text" id="m-val" placeholder="Enter value…"/>
+    </div>
+    <div class="m-acts">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="commitModal()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div id="confirm-ov" role="dialog" aria-modal="true" aria-labelledby="confirm-heading">
+  <div id="confirm-box">
+    <h2 id="confirm-heading">Confirm</h2>
+    <div id="confirm-msg"></div>
+    <div class="mf" id="confirm-input-wrap" style="display:none;margin-top:10px">
+      <input type="text" id="confirm-input" style="width:100%"/>
+    </div>
+    <div class="confirm-acts">
+      <button class="btn" id="confirm-cancel-btn" onclick="closeConfirmModal()">Cancel</button>
+      <button class="btn primary" id="confirm-ok-btn">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="./policybuilder.js"></script>
+</body>
+</html>
