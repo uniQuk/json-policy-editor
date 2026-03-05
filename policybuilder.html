@@ -483,6 +483,8 @@ let touchedPaths=new Set();
 let cardMode='nested';
 let advancedMode=false;
 let themeMode='dark';
+const THEME_ICON_MOON='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const THEME_ICON_SUN='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>';
 let cachedSize=0;
 let searchDebounce=null;
 
@@ -570,7 +572,7 @@ function loadFile(file){
   r.readAsText(file);
 }
 function newDocument(){jsonData={};originalData=cloneJSON(jsonData);touchedPaths.clear();undoStack=[];redoStack=[];updateUndoUI();fileName='untitled.json';isDirty=false;onLoaded();}
-function onLoaded(){isDirty=false;cachedSize=JSON.stringify(jsonData).length;diagramCollapsed.clear();diagramExpanded.clear();saveDraft();updateUI();setStatus('Loaded',false);}
+function onLoaded(){isDirty=false;cachedSize=JSON.stringify(jsonData).length;diagramCollapsed.clear();diagramExpanded.clear();updateUI();setStatus('Loaded',false);}
 function saveFile(){
   const blob=new Blob([JSON.stringify(jsonData,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
@@ -578,7 +580,7 @@ function saveFile(){
   a.href=url;a.download=fileName;
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  originalData=cloneJSON(jsonData);touchedPaths.clear();undoStack=[];redoStack=[];updateUndoUI();isDirty=false;clearDraft();setStatus('Saved',false);
+  originalData=cloneJSON(jsonData);touchedPaths.clear();undoStack=[];redoStack=[];updateUndoUI();isDirty=false;setStatus('Saved',false);
 }
 function copyJson(){
   navigator.clipboard.writeText(JSON.stringify(jsonData,null,2)).then(()=>{
@@ -683,36 +685,6 @@ document.getElementById('confirm-input').addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();closeConfirmModal();}
 });
 
-/* ══════════════════════════════════════════════════
-   DRAFT PERSISTENCE
-══════════════════════════════════════════════════ */
-const DRAFT_KEY='policybuilder.draft';
-function saveDraft(){
-  if(!jsonData)return;
-  try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify({data:jsonData,fileName}));}
-  catch(err){logNonFatal('sessionStorage.setItem(policybuilder.draft)',err);}
-}
-function clearDraft(){
-  try{sessionStorage.removeItem(DRAFT_KEY);}
-  catch(err){logNonFatal('sessionStorage.removeItem(policybuilder.draft)',err);}
-}
-function maybeRestoreDraft(){
-  try{
-    const raw=sessionStorage.getItem(DRAFT_KEY);
-    if(!raw)return;
-    const saved=JSON.parse(raw);
-    if(!saved||!saved.data)return;
-    openConfirmModal('Restore unsaved draft from previous session ("'+saved.fileName+'")?',()=>{
-      jsonData=saved.data;
-      fileName=saved.fileName||'untitled.json';
-      originalData=cloneJSON(jsonData);
-      touchedPaths.clear();
-      undoStack=[];redoStack=[];updateUndoUI();
-      onLoaded();
-    });
-  }catch(err){logNonFatal('sessionStorage draft restore',err);}
-}
-
 /* beforeunload guard */
 window.addEventListener('beforeunload',e=>{
   if(isDirty){e.preventDefault();e.returnValue='';}
@@ -752,7 +724,7 @@ function updateUI(){
   if(_si&&_si.value.trim())doSearch(_si.value);
 }
 function switchView(mode){
-  if(viewMode==='raw'&&mode!=='raw'){
+  if(viewMode==='raw'&&mode!=='raw'&&jsonData!==null){
     const rawText=document.getElementById('raw-ed').value;
     let testParse=false;
     try{JSON.parse(rawText);testParse=true;}
@@ -784,8 +756,6 @@ function applyTheme(){
   document.body.setAttribute('data-theme',themeMode);
   updateThemeUI();
 }
-const THEME_ICON_MOON='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-const THEME_ICON_SUN='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>';
 function updateThemeUI(){
   const btn=document.getElementById('theme-btn');
   if(!btn)return;
@@ -839,13 +809,11 @@ function updateSB(){
   document.getElementById('sinfo').textContent=info;
 }
 let _sizeTimer=null;
-let _draftTimer=null;
 function markDirty(skipSnapshot){
   if(!skipSnapshot)snapshotUndo();
   isDirty=true;
   setStatus('Modified');
   if(!_sizeTimer)_sizeTimer=setTimeout(()=>{cachedSize=JSON.stringify(jsonData).length;_sizeTimer=null;updateSB();},400);
-  if(!_draftTimer)_draftTimer=setTimeout(()=>{saveDraft();_draftTimer=null;},1500);
 }
 
 /* ══════════════════════════════════════════════════
@@ -1856,13 +1824,11 @@ function renderDashboard(){
   if(!keys.length){
     const card=div('card');const body=div('card-body');
     body.appendChild(span('chip-empty','Empty object {}'));
-    if(advancedMode){
-      const addBtn=el('button','btn primary');addBtn.style.margin='10px';
-      addBtn.appendChild(iconEl('plus','ico'));
-      addBtn.appendChild(document.createTextNode(' Add field'));
-      addBtn.addEventListener('click',()=>openModal([],false));
-      body.appendChild(addBtn);
-    }
+    const addBtn=el('button','btn primary');addBtn.style.margin='10px';
+    addBtn.appendChild(iconEl('plus','ico'));
+    addBtn.appendChild(document.createTextNode(' Add field'));
+    addBtn.addEventListener('click',()=>openModal([],false));
+    body.appendChild(addBtn);
     card.appendChild(body);inner.appendChild(card);
   }
 }
@@ -2195,7 +2161,7 @@ function drawTreeNode(val,key,path,parentEl,depth,isRoot){
     row.appendChild(nv);
   }
   const acts=div('node-acts');
-  if(isC&&advancedMode){const ab=el('button','act add');ab.textContent='＋';ab.title='Add field';ab.setAttribute('aria-label','Add field');ab.onclick=e=>{e.stopPropagation();openModal(path,t==='array');};acts.appendChild(ab);}
+  if(isC&&(advancedMode||isRoot)){const ab=el('button','act add');ab.textContent='＋';ab.title='Add field';ab.setAttribute('aria-label','Add field');ab.onclick=e=>{e.stopPropagation();openModal(path,t==='array');};acts.appendChild(ab);}
   if(!isRoot){
     if(advancedMode){
       const sb=el('button','act add');sb.textContent='⊕';sb.title='Add sibling';sb.setAttribute('aria-label','Add sibling');sb.onclick=e=>{e.stopPropagation();addSiblingPath(path);};acts.appendChild(sb);
@@ -2527,7 +2493,6 @@ function dashExpandAll(){document.querySelectorAll('#dashboard-view .card-body.h
 function dashCollapseAll(){document.querySelectorAll('#dashboard-view .card-body:not(.hidden),.nv-item-body:not(.hidden),.oi-group-body:not(.hidden),.nv-body:not(.hidden)').forEach(el=>{el.classList.add('hidden');const h=el.previousElementSibling;if(h){const chev=h.querySelector('.chevron,.icard-chev,.nv-tog');if(chev)chev.classList.remove('open');}});}
 
 updateUI();
-maybeRestoreDraft();
 </script>
 </body>
 </html>
