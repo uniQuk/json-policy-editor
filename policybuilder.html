@@ -288,6 +288,8 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;h
 .bracket{color:var(--muted);font-size:11px}
 .key-inp{background:rgba(91,124,246,.15);border:1px solid var(--accent);color:var(--key);border-radius:3px;font-family:var(--mono);font-size:12.5px;font-weight:600;outline:none;padding:0 4px;width:120px}
 .smatch{background:rgba(251,191,36,.22);border-radius:2px}
+.search-dim{opacity:.2;transition:opacity .15s;pointer-events:none}
+#search-count{font-size:10px;color:var(--muted);white-space:nowrap;min-width:60px;text-align:right}
 
 /*━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   RAW VIEW
@@ -343,6 +345,7 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;h
   </div>
   <div id="search-wrap">
     <input type="text" id="search-input" placeholder="Search…" oninput="handleSearch(this.value)"/>
+    <span id="search-count"></span>
     <span id="file-label">No file</span>
   </div>
 </div>
@@ -432,6 +435,8 @@ let jsonData=null, originalData=null, fileName='untitled.json', isDirty=false, v
 let touchedPaths=new Set();
 let cardMode='nested';
 let advancedMode=false;
+let cachedSize=0;
+let searchDebounce=null;
 try{
   const saved=localStorage.getItem('policybuilder.cardMode');
   if(saved==='classic'||saved==='nested')cardMode=saved;
@@ -460,13 +465,15 @@ function loadFile(file){
   r.readAsText(file);
 }
 function newDocument(){jsonData={};originalData=cloneJSON(jsonData);touchedPaths.clear();fileName='untitled.json';isDirty=false;onLoaded();}
-function onLoaded(){isDirty=false;diagramCollapsed.clear();diagramExpanded.clear();updateUI();setStatus('Loaded',false);}
+function onLoaded(){isDirty=false;cachedSize=JSON.stringify(jsonData).length;diagramCollapsed.clear();diagramExpanded.clear();updateUI();setStatus('Loaded',false);}
 function saveFile(){
-  const a=Object.assign(document.createElement('a'),{
-    href:URL.createObjectURL(new Blob([JSON.stringify(jsonData,null,2)],{type:'application/json'})),
-    download:fileName
-  });
-  a.click();URL.revokeObjectURL(a.href);originalData=cloneJSON(jsonData);touchedPaths.clear();isDirty=false;setStatus('Saved',false);
+  const blob=new Blob([JSON.stringify(jsonData,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=fileName;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  originalData=cloneJSON(jsonData);touchedPaths.clear();isDirty=false;setStatus('Saved',false);
 }
 function copyJson(){
   navigator.clipboard.writeText(JSON.stringify(jsonData,null,2)).then(()=>{
@@ -519,6 +526,8 @@ function updateUI(){
   else if(viewMode==='tree') renderTree();
   else syncRaw();
   updateSB();
+  const _si=document.getElementById('search-input');
+  if(_si&&_si.value.trim())doSearch(_si.value);
 }
 function switchView(mode){
   if(viewMode==='raw'&&mode!=='raw') applyRaw(true);
@@ -568,25 +577,27 @@ function setStatus(msg,mod){
 }
 function updateSB(){
   const t=typeOf(jsonData);
-  const sz=JSON.stringify(jsonData).length;
-  const info=t==='array'?`Array · ${jsonData.length} items · ${sz.toLocaleString()} B`
-    :`Object · ${Object.keys(jsonData||{}).length} keys · ${sz.toLocaleString()} B`;
+  const info=t==='array'?`Array · ${jsonData.length} items · ${cachedSize.toLocaleString()} B`
+    :`Object · ${Object.keys(jsonData||{}).length} keys · ${cachedSize.toLocaleString()} B`;
   document.getElementById('sinfo').textContent=info;
 }
-function markDirty(){isDirty=true;setStatus('Modified');updateSB();}
+function markDirty(){isDirty=true;cachedSize=JSON.stringify(jsonData).length;setStatus('Modified');updateSB();}
 
 /* ══════════════════════════════════════════════════
    CORE HELPERS
 ══════════════════════════════════════════════════ */
 function typeOf(v){if(v===null)return 'null';if(Array.isArray(v))return 'array';return typeof v;}
-function getP(path){let o=jsonData;for(const k of path)o=o[k];return o;}
+function getP(path){let o=jsonData;for(const k of path){if(isUnsafeKeyName(k))return undefined;o=o[k];}return o;}
 function setP(path,val){
   if(!path.length){jsonData=val;return;}
-  let o=jsonData;for(let i=0;i<path.length-1;i++)o=o[path[i]];
-  o[path[path.length-1]]=val;
+  let o=jsonData;
+  for(let i=0;i<path.length-1;i++){if(isUnsafeKeyName(path[i]))return;o=o[path[i]];}
+  const _lk=path[path.length-1];if(isUnsafeKeyName(_lk))return;
+  o[_lk]=val;
 }
 function delP(path){
   if(!path.length)return;
+  for(const k of path)if(isUnsafeKeyName(k))return;
   const par=getP(path.slice(0,-1));
   const k=path[path.length-1];
   if(Array.isArray(par))par.splice(k,1);else delete par[k];
@@ -1018,7 +1029,7 @@ function chipList(arr,path){
     add.appendChild(iconEl('plus','ico'));
     add.addEventListener('click',()=>{
       const v=prompt('New value:');if(v===null)return;
-      arr.push(v);setP(path,arr);touchPath(path);markDirty();render();
+      arr.push(parseTreeLiteral(v));setP(path,arr);touchPath(path);markDirty();render();
     });
     wrap.appendChild(add);
   };
@@ -1746,6 +1757,7 @@ function renderDiagram(){
   // draw nodes
   nodes.forEach(n=>{
     const ng=document.createElementNS('http://www.w3.org/2000/svg','g');
+    ng.setAttribute('data-key',String(n.key));
     ng.style.cursor=n.groupBox?'default':(n.children.length||n.group||(typeOf(getP(n.path))!=='null'&&(typeOf(getP(n.path))==='object'||typeOf(getP(n.path))==='array'))&&!n.more?'pointer':'default');
 
     // rect
@@ -2090,16 +2102,52 @@ function renameKey(ke,path,oldKey){
    SEARCH
 ══════════════════════════════════════════════════ */
 function handleSearch(term){
-  if(viewMode!=='tree'||!jsonData)return;
+  if(searchDebounce)clearTimeout(searchDebounce);
+  searchDebounce=setTimeout(()=>doSearch(term),180);
+}
+function doSearch(term){
   document.querySelectorAll('.smatch').forEach(m=>m.classList.remove('smatch'));
-  const t=term.trim().toLowerCase();if(!t)return;
-  document.querySelectorAll('.nkey,.nval,.tbadge').forEach(el=>{
-    if(el.textContent.toLowerCase().includes(t)){
-      el.classList.add('smatch');
-      let p=el.closest('.nchildren');
-      while(p){p.classList.remove('collapsed');const tog=p.closest('.node')?.querySelector(':scope>.node-row>.tog-btn');if(tog){tog.textContent='▾';}p=p.parentElement?.closest('.nchildren');}
+  document.querySelectorAll('.search-dim').forEach(m=>m.classList.remove('search-dim'));
+  const countEl=document.getElementById('search-count');
+  const t=term.trim().toLowerCase();
+  if(!t||!jsonData){if(countEl)countEl.textContent='';return;}
+  let matchCount=0;
+  if(viewMode==='tree'){
+    document.querySelectorAll('.nkey,.nval,.tbadge').forEach(el=>{
+      if(el.textContent.toLowerCase().includes(t)){
+        el.classList.add('smatch');
+        matchCount++;
+        let p=el.closest('.nchildren');
+        while(p){p.classList.remove('collapsed');const tog=p.closest('.node')?.querySelector(':scope>.node-row>.tog-btn');if(tog){tog.textContent='▾';}p=p.parentElement?.closest('.nchildren');}
+      }
+    });
+  } else if(viewMode==='dashboard'){
+    matchCount=highlightDashboard(t);
+  } else if(viewMode==='diagram'){
+    matchCount=highlightDiagram(t);
+  }
+  if(countEl)countEl.textContent=matchCount?matchCount+' match'+(matchCount===1?'':'es'):'No matches';
+}
+function highlightDashboard(t){
+  let count=0;
+  document.querySelectorAll('.pv-name,.card-title,.oi-prop-label,.section-label,.nv-title').forEach(el=>{
+    if(el.textContent.toLowerCase().includes(t)){el.classList.add('smatch');count++;}
+  });
+  document.querySelectorAll('#dashboard-view .card').forEach(card=>{
+    if(!card.querySelector('.smatch'))card.classList.add('search-dim');
+  });
+  return count;
+}
+function highlightDiagram(t){
+  let count=0;
+  document.querySelectorAll('#dg g[data-key]').forEach(ng=>{
+    if((ng.getAttribute('data-key')||'').toLowerCase().includes(t)){
+      const rect=ng.querySelector('rect');
+      if(rect){rect.setAttribute('stroke','#5b7cf6');rect.setAttribute('stroke-width','2.5');}
+      count++;
     }
   });
+  return count;
 }
 
 /* ══════════════════════════════════════════════════
