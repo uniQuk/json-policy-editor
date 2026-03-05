@@ -45,6 +45,7 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;h
 #search-input{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);padding:4px 9px;font-size:12px;width:150px;outline:none}
 #search-input:focus{border-color:var(--accent)}
 #search-input::placeholder{color:var(--muted)}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 
 /*── Main ──*/
 #main{display:flex;flex:1;overflow:hidden;position:relative}
@@ -318,6 +319,17 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;h
 .mf textarea{resize:vertical;min-height:70px;line-height:1.5}
 .m-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 
+/*── Confirm modal ──*/
+#confirm-ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:300}
+#confirm-ov.open{display:flex}
+#confirm-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;min-width:280px;max-width:400px;width:90%}
+#confirm-box h2{font-size:13px;margin-bottom:12px;color:var(--text2)}
+#confirm-msg{font-size:12px;color:var(--text);margin-bottom:16px;line-height:1.5}
+.confirm-acts{display:flex;gap:8px;justify-content:flex-end}
+
+/*── Undo/redo ──*/
+.btn.undo-redo{padding:4px 7px}
+
 /*── Scrollbars ──*/
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -333,17 +345,21 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;h
   <input type="file" id="file-input" accept=".json,application/json"/>
   <button class="btn" onclick="newDocument()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M12 11v6"/><path d="M9 14h6"/></svg><span>New</span></button>
   <div class="tb-sep"></div>
-  <button class="btn" id="save-btn" onclick="saveFile()" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14l2 2v16H3V3z"/><path d="M7 3v6h10V3"/><path d="M8 21v-7h8v7"/></svg><span>Save</span></button>
-  <button class="btn" id="copy-btn" onclick="copyJson()" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="1.5"/><path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
-  <button class="btn" id="reset-btn" onclick="resetDocument()" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v6h-6"/></svg><span>Reset</span></button>
+  <button class="btn" id="save-btn" onclick="saveFile()" disabled aria-label="Save file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14l2 2v16H3V3z"/><path d="M7 3v6h10V3"/><path d="M8 21v-7h8v7"/></svg><span>Save</span></button>
+  <button class="btn" id="copy-btn" onclick="copyJson()" disabled aria-label="Copy JSON to clipboard"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="1.5"/><path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button>
+  <button class="btn" id="reset-btn" onclick="resetDocument()" disabled aria-label="Reset to original"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v6h-6"/></svg><span>Reset</span></button>
   <div class="tb-sep"></div>
-  <div class="view-group">
-    <button class="btn" id="vbtn-dashboard" onclick="switchView('dashboard')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.2"/><rect x="13" y="3" width="8" height="8" rx="1.2"/><rect x="3" y="13" width="8" height="8" rx="1.2"/><rect x="13" y="13" width="8" height="8" rx="1.2"/></svg><span>Dashboard</span></button>
-    <button class="btn" id="vbtn-diagram" onclick="switchView('diagram')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6h8"/><path d="M7.5 7.5l3.5 8"/><path d="M16.5 7.5L13 15.5"/></svg><span>Diagram</span></button>
-    <button class="btn" id="vbtn-tree" onclick="switchView('tree')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M12 8v6"/><path d="M12 14h6"/><path d="M18 14v6"/><circle cx="6" cy="4" r="1.5"/><circle cx="12" cy="8" r="1.5"/><circle cx="18" cy="14" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg><span>Tree</span></button>
-    <button class="btn" id="vbtn-raw" onclick="switchView('raw')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6"/><path d="M10 16h6"/></svg><span>Raw</span></button>
+  <button class="btn undo-redo" id="undo-btn" onclick="undo()" disabled title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12a4 4 0 0 1 0 8H8"/><path d="M4 8l4-4M4 8l4 4"/></svg></button>
+  <button class="btn undo-redo" id="redo-btn" onclick="redo()" disabled title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8H8a4 4 0 0 0 0 8h8"/><path d="M20 8l-4-4M20 8l-4 4"/></svg></button>
+  <div class="tb-sep"></div>
+  <div class="view-group" role="tablist" aria-label="Editor views">
+    <button class="btn" id="vbtn-dashboard" role="tab" aria-controls="dashboard-view" onclick="switchView('dashboard')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.2"/><rect x="13" y="3" width="8" height="8" rx="1.2"/><rect x="3" y="13" width="8" height="8" rx="1.2"/><rect x="13" y="13" width="8" height="8" rx="1.2"/></svg><span>Dashboard</span></button>
+    <button class="btn" id="vbtn-diagram" role="tab" aria-controls="diagram-view" onclick="switchView('diagram')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6h8"/><path d="M7.5 7.5l3.5 8"/><path d="M16.5 7.5L13 15.5"/></svg><span>Diagram</span></button>
+    <button class="btn" id="vbtn-tree" role="tab" aria-controls="tree-view" onclick="switchView('tree')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M12 8v6"/><path d="M12 14h6"/><path d="M18 14v6"/><circle cx="6" cy="4" r="1.5"/><circle cx="12" cy="8" r="1.5"/><circle cx="18" cy="14" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg><span>Tree</span></button>
+    <button class="btn" id="vbtn-raw" role="tab" aria-controls="raw-view" onclick="switchView('raw')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6"/><path d="M10 16h6"/></svg><span>Raw</span></button>
   </div>
   <div id="search-wrap">
+    <label for="search-input" class="sr-only">Search JSON</label>
     <input type="text" id="search-input" placeholder="Search…" oninput="handleSearch(this.value)"/>
     <span id="search-count"></span>
     <span id="file-label">No file</span>
@@ -393,13 +409,13 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;h
   </div>
 </div>
 
-<div id="statusbar">
-  <div class="sdot" id="sdot"></div>
+<div id="statusbar" role="status" aria-live="polite" aria-label="Editor status">
+  <div class="sdot" id="sdot" aria-hidden="true"></div>
   <span id="stext">Ready — drop a JSON file or click Open JSON</span>
   <span style="margin-left:auto" id="sinfo"></span>
 </div>
 
-<div id="modal-ov">
+<div id="modal-ov" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="modal" id="modal">
     <h2 id="modal-title">Add Field</h2>
     <div class="mf" id="mf-key">
@@ -427,7 +443,28 @@ body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;h
   </div>
 </div>
 
+<div id="confirm-ov" role="dialog" aria-modal="true" aria-labelledby="confirm-heading">
+  <div id="confirm-box">
+    <h2 id="confirm-heading">Confirm</h2>
+    <div id="confirm-msg"></div>
+    <div class="mf" id="confirm-input-wrap" style="display:none;margin-top:10px">
+      <input type="text" id="confirm-input" style="width:100%"/>
+    </div>
+    <div class="confirm-acts">
+      <button class="btn" id="confirm-cancel-btn" onclick="closeConfirmModal()">Cancel</button>
+      <button class="btn primary" id="confirm-ok-btn">OK</button>
+    </div>
+  </div>
+</div>
+
 <script>
+'use strict';
+
+function logNonFatal(scope, err){
+  if(typeof console!=='undefined'&&console.warn){
+    console.warn('[PolicyBuilder]', scope, err);
+  }
+}
 /* ══════════════════════════════════════════════════
    STATE
 ══════════════════════════════════════════════════ */
@@ -437,13 +474,54 @@ let cardMode='nested';
 let advancedMode=false;
 let cachedSize=0;
 let searchDebounce=null;
+
+/* undo/redo */
+let undoStack=[], redoStack=[];
+const MAX_UNDO=50;
+function snapshotUndo(){
+  undoStack.push({data:cloneJSON(jsonData),touched:new Set(touchedPaths)});
+  if(undoStack.length>MAX_UNDO)undoStack.shift();
+  redoStack=[];
+  updateUndoUI();
+}
+function undo(){
+  if(!undoStack.length)return;
+  redoStack.push({data:cloneJSON(jsonData),touched:new Set(touchedPaths)});
+  const snap=undoStack.pop();
+  jsonData=snap.data;
+  touchedPaths=snap.touched;
+  isDirty=!isSameDocumentState();
+  cachedSize=JSON.stringify(jsonData).length;
+  updateUndoUI();
+  rerenderStructuredViews();
+  updateSB();
+  setStatus(isDirty?'Modified':'Loaded',isDirty);
+}
+function redo(){
+  if(!redoStack.length)return;
+  undoStack.push({data:cloneJSON(jsonData),touched:new Set(touchedPaths)});
+  const snap=redoStack.pop();
+  jsonData=snap.data;
+  touchedPaths=snap.touched;
+  isDirty=!isSameDocumentState();
+  cachedSize=JSON.stringify(jsonData).length;
+  updateUndoUI();
+  rerenderStructuredViews();
+  updateSB();
+  setStatus(isDirty?'Modified':'Loaded',isDirty);
+}
+function updateUndoUI(){
+  const ub=document.getElementById('undo-btn'),rb=document.getElementById('redo-btn');
+  if(ub)ub.disabled=!undoStack.length;
+  if(rb)rb.disabled=!redoStack.length;
+}
 try{
   const saved=localStorage.getItem('policybuilder.cardMode');
   if(saved==='classic'||saved==='nested')cardMode=saved;
-}catch{}
+}catch(err){logNonFatal('localStorage.getItem(policybuilder.cardMode)',err);}
 try{
   advancedMode=localStorage.getItem('policybuilder.advancedMode')==='true';
-}catch{}
+}catch(err){logNonFatal('localStorage.getItem(policybuilder.advancedMode)',err);}
 
 /* ══════════════════════════════════════════════════
    FILE I/O
@@ -461,11 +539,22 @@ document.getElementById('file-input').addEventListener('change', e=>{
 function loadFile(file){
   fileName=file.name;
   const r=new FileReader();
-  r.onload=ev=>{try{jsonData=JSON.parse(ev.target.result);originalData=cloneJSON(jsonData);touchedPaths.clear();onLoaded();}catch(err){alert('Invalid JSON:\n'+err.message);}};
+  r.onload=ev=>{
+    try{
+      jsonData=JSON.parse(ev.target.result);
+      originalData=cloneJSON(jsonData);
+      touchedPaths.clear();
+      undoStack=[];redoStack=[];
+      updateUndoUI();
+      onLoaded();
+    }catch(err){
+      openAlertModal('Invalid JSON:\n'+err.message);
+    }
+  };
   r.readAsText(file);
 }
-function newDocument(){jsonData={};originalData=cloneJSON(jsonData);touchedPaths.clear();fileName='untitled.json';isDirty=false;onLoaded();}
-function onLoaded(){isDirty=false;cachedSize=JSON.stringify(jsonData).length;diagramCollapsed.clear();diagramExpanded.clear();updateUI();setStatus('Loaded',false);}
+function newDocument(){jsonData={};originalData=cloneJSON(jsonData);touchedPaths.clear();undoStack=[];redoStack=[];updateUndoUI();fileName='untitled.json';isDirty=false;onLoaded();}
+function onLoaded(){isDirty=false;cachedSize=JSON.stringify(jsonData).length;diagramCollapsed.clear();diagramExpanded.clear();saveDraft();updateUI();setStatus('Loaded',false);}
 function saveFile(){
   const blob=new Blob([JSON.stringify(jsonData,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
@@ -473,13 +562,14 @@ function saveFile(){
   a.href=url;a.download=fileName;
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  originalData=cloneJSON(jsonData);touchedPaths.clear();isDirty=false;setStatus('Saved',false);
+  originalData=cloneJSON(jsonData);touchedPaths.clear();undoStack=[];redoStack=[];updateUndoUI();isDirty=false;clearDraft();setStatus('Saved',false);
 }
 function copyJson(){
   navigator.clipboard.writeText(JSON.stringify(jsonData,null,2)).then(()=>{
     setStatus('Copied!',false);
     flashCopyButton();
-  }).catch(()=>{
+  }).catch(err=>{
+    logNonFatal('clipboard.writeText',err);
     setStatus('Copy failed. Check clipboard permissions.',false);
   });
 }
@@ -493,14 +583,124 @@ function flashCopyButton(){
 }
 function resetDocument(){
   if(originalData===null)return;
-  jsonData=cloneJSON(originalData);
-  touchedPaths.clear();
-  isDirty=false;
-  diagramCollapsed.clear();
-  diagramExpanded.clear();
-  updateUI();
-  setStatus('Reset to loaded version',false);
+  openConfirmModal('Reset all changes to the loaded version?',()=>{
+    jsonData=cloneJSON(originalData);
+    touchedPaths.clear();
+    isDirty=false;
+    undoStack=[];redoStack=[];updateUndoUI();
+    diagramCollapsed.clear();
+    diagramExpanded.clear();
+    updateUI();
+    setStatus('Reset to loaded version',false);
+  });
 }
+
+/* ══════════════════════════════════════════════════
+   CONFIRM / ALERT MODAL
+══════════════════════════════════════════════════ */
+let _confirmCallback=null;
+function configureConfirmModal(cfg){
+  const opts=cfg||{};
+  const ov=document.getElementById('confirm-ov');
+  const msgEl=document.getElementById('confirm-msg');
+  const cancelBtn=document.getElementById('confirm-cancel-btn');
+  const okBtn=document.getElementById('confirm-ok-btn');
+  const inputWrap=document.getElementById('confirm-input-wrap');
+  const inputEl=document.getElementById('confirm-input');
+
+  _confirmCallback=typeof opts.onOk==='function'?opts.onOk:null;
+  ov.dataset.mode=String(opts.mode||'confirm');
+  msgEl.textContent=String(opts.message||'');
+  cancelBtn.style.display=opts.showCancel===false?'none':'';
+  okBtn.textContent=opts.okText||'OK';
+  inputWrap.style.display=opts.showInput?'':'none';
+  inputEl.value='';
+  inputEl.placeholder=opts.placeholder||'';
+
+  ov.classList.add('open');
+  requestAnimationFrame(()=>{(opts.showInput?inputEl:okBtn).focus();});
+}
+function openConfirmModal(msg,onOk){
+  configureConfirmModal({mode:'confirm',message:msg,showCancel:true,showInput:false,okText:'OK',onOk});
+}
+function openAlertModal(msg){
+  configureConfirmModal({mode:'alert',message:msg,showCancel:false,showInput:false,okText:'OK',onOk:null});
+}
+/* prompt replacement: shows confirm modal with an input field */
+function openPromptModal(msg,placeholder,onOk){
+  configureConfirmModal({
+    mode:'prompt',
+    message:msg,
+    showCancel:true,
+    showInput:true,
+    okText:'OK',
+    placeholder:placeholder||'',
+    onOk:()=>{
+      if(typeof onOk!=='function')return;
+      onOk(document.getElementById('confirm-input').value);
+    }
+  });
+}
+function closeConfirmModal(){
+  const ov=document.getElementById('confirm-ov');
+  ov.classList.remove('open');
+  delete ov.dataset.mode;
+  document.getElementById('confirm-msg').textContent='';
+  document.getElementById('confirm-cancel-btn').style.display='';
+  document.getElementById('confirm-ok-btn').textContent='OK';
+  document.getElementById('confirm-input-wrap').style.display='none';
+  const inputEl=document.getElementById('confirm-input');
+  inputEl.value='';
+  inputEl.placeholder='';
+  _confirmCallback=null;
+}
+document.getElementById('confirm-ok-btn').addEventListener('click',()=>{
+  const cb=_confirmCallback;
+  closeConfirmModal();
+  if(cb)cb();
+});
+document.getElementById('confirm-ov').addEventListener('click',e=>{
+  if(e.target===document.getElementById('confirm-ov'))closeConfirmModal();
+});
+document.getElementById('confirm-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();document.getElementById('confirm-ok-btn').click();}
+  if(e.key==='Escape'){e.preventDefault();closeConfirmModal();}
+});
+
+/* ══════════════════════════════════════════════════
+   DRAFT PERSISTENCE
+══════════════════════════════════════════════════ */
+const DRAFT_KEY='policybuilder.draft';
+function saveDraft(){
+  if(!jsonData)return;
+  try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify({data:jsonData,fileName}));}
+  catch(err){logNonFatal('sessionStorage.setItem(policybuilder.draft)',err);}
+}
+function clearDraft(){
+  try{sessionStorage.removeItem(DRAFT_KEY);}
+  catch(err){logNonFatal('sessionStorage.removeItem(policybuilder.draft)',err);}
+}
+function maybeRestoreDraft(){
+  try{
+    const raw=sessionStorage.getItem(DRAFT_KEY);
+    if(!raw)return;
+    const saved=JSON.parse(raw);
+    if(!saved||!saved.data)return;
+    openConfirmModal('Restore unsaved draft from previous session ("'+saved.fileName+'")?',()=>{
+      jsonData=saved.data;
+      fileName=saved.fileName||'untitled.json';
+      originalData=cloneJSON(jsonData);
+      touchedPaths.clear();
+      undoStack=[];redoStack=[];updateUndoUI();
+      onLoaded();
+    });
+  }catch(err){logNonFatal('sessionStorage draft restore',err);}
+}
+
+/* beforeunload guard */
+window.addEventListener('beforeunload',e=>{
+  if(isDirty){e.preventDefault();e.returnValue='';}
+});
 
 /* ══════════════════════════════════════════════════
    UI ROUTING
@@ -508,6 +708,7 @@ function resetDocument(){
 function updateUI(){
   const has=jsonData!==null;
   updateAdvancedModeUI();
+  updateUndoUI();
   document.getElementById('drop-zone').style.display=has?'none':'flex';
   ['dashboard','diagram','tree','raw'].forEach(v=>{
     const el=document.getElementById(v+'-view');
@@ -518,8 +719,13 @@ function updateUI(){
   document.getElementById('copy-btn').disabled=!has;
   updateResetButtonState();
   updateCardModeUI();
-  ['dashboard','diagram','tree','raw'].forEach(v=>
-    document.getElementById('vbtn-'+v).classList.toggle('active',viewMode===v));
+  ['dashboard','diagram','tree','raw'].forEach(v=>{
+    const btn=document.getElementById('vbtn-'+v);
+    const selected=viewMode===v;
+    btn.classList.toggle('active',selected);
+    btn.setAttribute('aria-selected',selected?'true':'false');
+    btn.setAttribute('tabindex',selected?'0':'-1');
+  });
   if(!has)return;
   if(viewMode==='dashboard') renderDashboard();
   else if(viewMode==='diagram') renderDiagram();
@@ -530,19 +736,31 @@ function updateUI(){
   if(_si&&_si.value.trim())doSearch(_si.value);
 }
 function switchView(mode){
-  if(viewMode==='raw'&&mode!=='raw') applyRaw(true);
+  if(viewMode==='raw'&&mode!=='raw'){
+    const rawText=document.getElementById('raw-ed').value;
+    let testParse=false;
+    try{JSON.parse(rawText);testParse=true;}
+    catch(err){logNonFatal('raw parse probe',err);}
+    if(!testParse){
+      openConfirmModal('Raw JSON has errors. Switch anyway and discard raw edits?',()=>{viewMode=mode;updateUI();});
+      return;
+    }
+    applyRaw(true);
+  }
   viewMode=mode; updateUI();
 }
 function setCardMode(mode){
   if(mode!=='classic'&&mode!=='nested')return;
   cardMode=mode;
-  try{localStorage.setItem('policybuilder.cardMode',mode);}catch{}
+  try{localStorage.setItem('policybuilder.cardMode',mode);}
+  catch(err){logNonFatal('localStorage.setItem(policybuilder.cardMode)',err);}
   updateCardModeUI();
   if(jsonData&&viewMode==='dashboard')renderDashboard();
 }
 function toggleAdvancedMode(){
   advancedMode=!advancedMode;
-  try{localStorage.setItem('policybuilder.advancedMode',String(advancedMode));}catch{}
+  try{localStorage.setItem('policybuilder.advancedMode',String(advancedMode));}
+  catch(err){logNonFatal('localStorage.setItem(policybuilder.advancedMode)',err);}
   updateAdvancedModeUI();
   if(jsonData)rerenderStructuredViews();
 }
@@ -581,7 +799,15 @@ function updateSB(){
     :`Object · ${Object.keys(jsonData||{}).length} keys · ${cachedSize.toLocaleString()} B`;
   document.getElementById('sinfo').textContent=info;
 }
-function markDirty(){isDirty=true;cachedSize=JSON.stringify(jsonData).length;setStatus('Modified');updateSB();}
+let _sizeTimer=null;
+let _draftTimer=null;
+function markDirty(skipSnapshot){
+  if(!skipSnapshot)snapshotUndo();
+  isDirty=true;
+  setStatus('Modified');
+  if(!_sizeTimer)_sizeTimer=setTimeout(()=>{cachedSize=JSON.stringify(jsonData).length;_sizeTimer=null;updateSB();},400);
+  if(!_draftTimer)_draftTimer=setTimeout(()=>{saveDraft();_draftTimer=null;},1500);
+}
 
 /* ══════════════════════════════════════════════════
    CORE HELPERS
@@ -605,7 +831,12 @@ function delP(path){
 function el(tag,cls){const e=document.createElement(tag);if(cls)e.className=cls;return e;}
 function div(cls){return el('div',cls);}
 function span(cls,txt){const s=el('span',cls);if(txt!==undefined)s.textContent=txt;return s;}
-function cloneJSON(v){return JSON.parse(JSON.stringify(v));}
+function cloneJSON(v){return typeof structuredClone==='function'?structuredClone(v):JSON.parse(JSON.stringify(v));}
+function isSameDocumentState(){
+  if(originalData===null)return false;
+  try{return JSON.stringify(jsonData)===JSON.stringify(originalData);}
+  catch(err){logNonFatal('state compare',err);return false;}
+}
 function pathKey(path){return path.map(k=>String(k)).join('\u0001');}
 function touchPath(path){
   for(let i=0;i<=path.length;i++)touchedPaths.add(pathKey(path.slice(0,i)));
@@ -627,7 +858,7 @@ function validateObjectKey(rawKey,targetObj,opts){
   return{ok:true,key};
 }
 function showValidationError(msg){
-  alert(msg);
+  openAlertModal(msg);
   setStatus(msg,false);
 }
 function nextCopyKey(obj,key){
@@ -685,13 +916,18 @@ function addSiblingPath(path){
     if(!Number.isInteger(idx)||idx<0||idx>=parent.length)return;
     parent.splice(idx+1,0,null);
   }else if(parent&&typeof parent==='object'){
-    let newKey=prompt('New key name:');
-    if(newKey===null)return;
-    const v=validateObjectKey(newKey,parent);
-    if(!v.ok){showValidationError(v.error);return;}
-    newKey=v.key;
-    const ordered=insertObjectEntryAfter(parent,String(key),newKey,null);
-    if(parentPath.length)setP(parentPath,ordered);else jsonData=ordered;
+    openPromptModal('New key name:','field_name',rawKey=>{
+      if(!rawKey)return;
+      const v=validateObjectKey(rawKey,parent);
+      if(!v.ok){showValidationError(v.error);return;}
+      const newKey=v.key;
+      const ordered=insertObjectEntryAfter(parent,String(key),newKey,null);
+      if(parentPath.length)setP(parentPath,ordered);else jsonData=ordered;
+      touchPath(parentPath);
+      markDirty();
+      rerenderStructuredViews();
+    });
+    return;
   }else{return;}
   touchPath(parentPath);
   markDirty();
@@ -741,6 +977,7 @@ function makeReorderHandle(path,rowEl){
   handle.type='button';
   handle.textContent='☰';
   handle.title='Drag to reorder';
+  handle.setAttribute('aria-label','Drag to reorder');
   handle.draggable=true;
   handle.addEventListener('mousedown',e=>e.stopPropagation());
   handle.addEventListener('click',e=>e.stopPropagation());
@@ -749,7 +986,8 @@ function makeReorderHandle(path,rowEl){
     rowEl.classList.add('arr-dragging');
     if(e.dataTransfer){
       e.dataTransfer.effectAllowed='move';
-      try{e.dataTransfer.setData('text/plain',JSON.stringify(arrayDragContext));}catch{}
+      try{e.dataTransfer.setData('text/plain',JSON.stringify(arrayDragContext));}
+      catch(err){logNonFatal('drag dataTransfer.setData',err);}
     }
   });
   handle.addEventListener('dragend',()=>{
@@ -803,7 +1041,8 @@ function iconEl(name,cls){
   if(name==='trash'){p('M4 7h16M9 7V5h6v2M8 7l1 12h6l1-12');return svg;}
   if(name==='copy'){r('9','9','10','10','1.5');p('M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1');return svg;}
   if(name==='document'){p('M7 3h8l4 4v14H7z');p('M15 3v4h4');p('M10 12h6M10 16h6');return svg;}
-  return iconEl('folder',cls);
+  // unknown icon — return empty SVG (no recursion)
+  return svg;
 }
 
 /* key → human label */
@@ -1007,29 +1246,56 @@ function primWidget(val,key,path){
 ══════════════════════════════════════════════════ */
 function chipList(arr,path){
   const wrap=div('chip-list');
+  const resolveArray=()=>{
+    const live=path.length?getP(path):jsonData;
+    if(Array.isArray(live))return live;
+    if(Array.isArray(arr))return arr;
+    return null;
+  };
   const render=()=>{
+    const liveArr=resolveArray();
     wrap.innerHTML='';
-    if(!arr.length)wrap.appendChild(span('chip-empty','empty'));
-    arr.forEach((item,i)=>{
+    if(!liveArr)return;
+    if(!liveArr.length)wrap.appendChild(span('chip-empty','empty'));
+    liveArr.forEach((item,i)=>{
       const c=div('chip');
       const txt=span('chip-text',String(item));
       txt.contentEditable='true';
       txt.spellcheck=false;
       txt.addEventListener('blur',()=>{
+        const activeArr=resolveArray();
+        if(!activeArr||i>=activeArr.length)return;
         const nv=txt.textContent.trim();
-        if(nv!==String(item)){arr[i]=nv;setP(path,arr);touchPath(path);markDirty();}
+        if(nv!==String(activeArr[i])){activeArr[i]=nv;setP(path,activeArr);touchPath(path);markDirty();}
       });
       txt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();txt.blur();}});
       const del=el('button','chip-del');del.title='Remove';
+      del.setAttribute('aria-label','Remove item '+(i+1));
       del.appendChild(iconEl('trash','ico'));
-      del.addEventListener('click',()=>{arr.splice(i,1);setP(path,arr);touchPath(path);markDirty();render();});
+      del.addEventListener('click',()=>{
+        const activeArr=resolveArray();
+        if(!activeArr||i>=activeArr.length)return;
+        activeArr.splice(i,1);
+        setP(path,activeArr);
+        touchPath(path);
+        markDirty();
+        render();
+      });
       c.appendChild(txt);c.appendChild(del);wrap.appendChild(c);
     });
     const add=el('button','chip-add');add.title='Add item';
+    add.setAttribute('aria-label','Add item');
     add.appendChild(iconEl('plus','ico'));
     add.addEventListener('click',()=>{
-      const v=prompt('New value:');if(v===null)return;
-      arr.push(parseTreeLiteral(v));setP(path,arr);touchPath(path);markDirty();render();
+      openPromptModal('New value:','value',rawVal=>{
+        const activeArr=resolveArray();
+        if(!activeArr)return;
+        activeArr.push(parseTreeLiteral(rawVal));
+        setP(path,activeArr);
+        touchPath(path);
+        markDirty();
+        render();
+      });
     });
     wrap.appendChild(add);
   };
@@ -1208,9 +1474,9 @@ function buildClassicCardList(arr,path){
       head.appendChild(left);
 
       const right=div('oi-group-head-right');
-      const del=el('button','icard-del');del.title='Delete';
+      const del=el('button','icard-del');del.title='Delete';del.setAttribute('aria-label','Delete item '+i);
       del.appendChild(iconEl('trash','ico'));
-      del.addEventListener('click',e=>{e.stopPropagation();if(!confirm('Delete item #'+i+'?'))return;arr.splice(i,1);setP(path,arr);touchPath(path);markDirty();render();});
+      del.addEventListener('click',e=>{e.stopPropagation();openConfirmModal('Delete item #'+i+'?',()=>{arr.splice(i,1);setP(path,arr);touchPath(path);markDirty();render();});});
       right.appendChild(del);
       const chev=span('icard-chev open','\u203a');
       right.appendChild(chev);
@@ -1305,7 +1571,7 @@ function buildNestedCardList(arr,path){
       const del=el('button','icard-del');
       del.appendChild(iconEl('trash','ico'));
       del.title='Delete';
-      del.addEventListener('click',e=>{e.stopPropagation();if(!confirm('Delete item #'+i+'?'))return;arr.splice(i,1);setP(path,arr);touchPath(path);markDirty();render();});
+      del.addEventListener('click',e=>{e.stopPropagation();openConfirmModal('Delete item #'+i+'?',()=>{arr.splice(i,1);setP(path,arr);touchPath(path);markDirty();render();});});
       head.appendChild(chev);if(rh)head.appendChild(rh);head.appendChild(title);head.appendChild(meta);
       if(advancedMode){head.appendChild(dup);head.appendChild(sib);}
       head.appendChild(del);
@@ -1476,6 +1742,8 @@ function renderDashboard(){
   advBtn.id='dash-advanced-btn';
   advBtn.addEventListener('click',toggleAdvancedMode);
   controls.appendChild(advBtn);
+  const dExpBtn=el('button','btn');dExpBtn.textContent='↕ Expand all';dExpBtn.addEventListener('click',dashExpandAll);controls.appendChild(dExpBtn);
+  const dColBtn=el('button','btn');dColBtn.textContent='↕ Collapse all';dColBtn.addEventListener('click',dashCollapseAll);controls.appendChild(dColBtn);
   inner.appendChild(controls);
   updateCardModeUI();
   updateAdvancedModeUI();
@@ -1570,89 +1838,25 @@ let diagramExpanded=new Set();
 let diagramMaxDepth=5;
 let diagramTransform={x:40,y:20,k:1};
 
-const TYPE_COLORS={string:'#86efac',number:'#fbbf24',boolean:'#f472b6',null:'#94a3b8',object:'#7dd3fc',array:'#4cde96',group:'#7e9dff'};
+const TYPE_COLORS={string:'#86efac',number:'#fbbf24',boolean:'#f472b6',null:'#94a3b8',object:'#7dd3fc',array:'#4cde96'};
 
 /* build tree data from jsonData */
-function shouldAutoGroupNode(val,t,depth){
-  // Grouping disabled: keep classic per-key node expansion.
-  // This restores one box per key/item with standard edges.
-  return false;
-}
-function shortPreview(v){
-  const t=typeOf(v);
-  if(t==='null')return'null';
-  if(t==='boolean'||t==='number')return String(v);
-  if(t==='string')return '"'+String(v).substring(0,24)+(String(v).length>24?'...':'')+'"';
-  if(t==='array')return '['+v.length+']';
-  return '{'+Object.keys(v||{}).length+'}';
-}
-function buildGroupItems(val,t){
-  const items=[], complex=[];
-  if(t==='object'){
-    Object.keys(val||{}).forEach(k=>{
-      const v=val[k], vt=typeOf(v);
-      items.push(keyLabel(k)+': '+shortPreview(v));
-      if(vt==='object'||vt==='array')complex.push({key:k,value:v,pathKey:k});
-    });
-    return{items,complex,total:Object.keys(val||{}).length};
-  }
-  const list=val||[];
-  for(let i=0;i<list.length;i++){
-    const v=list[i], vt=typeOf(v);
-    if(i<20)items.push('#'+i+': '+shortPreview(v));
-    if(vt==='object'||vt==='array')complex.push({key:String(i),value:v,pathKey:i});
-  }
-  if(list.length>20)items.push('... '+(list.length-20)+' more');
-  return{items,complex,total:list.length};
-}
-function buildGroupNode(val,t,path,depth,id){
-  const {items,complex,total}=buildGroupItems(val,t);
-  const node={
-    id:id+'__group',
-    key:t==='object'?'keys':'items',
-    type:'group',
-    path,
-    depth,
-    groupBox:true,
-    groupItems:items,
-    groupHint:total+' '+(t==='object'?'keys':'items'),
-    children:[],
-    h:NODE_H+Math.min(items.length,10)*12
-  };
-  if(depth<diagramMaxDepth){
-    complex.slice(0,30).forEach(entry=>{
-      node.children.push(buildDiagramTree(entry.value,entry.key,[...path,entry.pathKey],depth+1));
-    });
-    if(complex.length>30)node.children.push({id:node.id+'__more',key:'...and '+(complex.length-30)+' more',type:'null',path:[],depth:depth+1,children:[],more:true,h:NODE_H});
-  }
-  return node;
-}
 function buildDiagramTree(val,key,path,depth){
   const t=typeOf(val);
   const id=path.join('\x00');
   const node={id,key,type:t,path,depth,children:[],h:NODE_H};
   if(depth>=diagramMaxDepth)return node;
   if(t==='object'&&val){
-    node.group=shouldAutoGroupNode(val,t,depth);
-    if(node.group){
-      node.groupExpanded=diagramExpanded.has('*')||diagramExpanded.has(id);
-      if(node.groupExpanded)node.children.push(buildGroupNode(val,t,path,depth+1,id));
-    } else {
-      node.collapsed=diagramCollapsed.has(id)&&!diagramExpanded.has('*');
-      if(!node.collapsed){
-        Object.keys(val).forEach(k=>node.children.push(buildDiagramTree(val[k],String(k),[...path,k],depth+1)));
-      }
+    node.collapsed=diagramCollapsed.has(id)&&!diagramExpanded.has('*');
+    if(!node.collapsed){
+      Object.keys(val).forEach(k=>node.children.push(buildDiagramTree(val[k],String(k),[...path,k],depth+1)));
     }
   } else if(t==='array'&&val){
-    node.group=shouldAutoGroupNode(val,t,depth);
-    if(node.group){
-      node.groupExpanded=diagramExpanded.has('*')||diagramExpanded.has(id);
-      if(node.groupExpanded)node.children.push(buildGroupNode(val,t,path,depth+1,id));
-    } else {
-      node.collapsed=diagramCollapsed.has(id)&&!diagramExpanded.has('*');
-      if(!node.collapsed){
-        val.slice(0,30).forEach((item,i)=>node.children.push(buildDiagramTree(item,String(i),[...path,i],depth+1)));
-        if(val.length>30){node.children.push({id:id+'__more',key:`...and ${val.length-30} more`,type:'null',path:[],depth:depth+1,children:[],more:true,h:NODE_H});}
+    node.collapsed=diagramCollapsed.has(id)&&!diagramExpanded.has('*');
+    if(!node.collapsed){
+      val.slice(0,30).forEach((item,i)=>node.children.push(buildDiagramTree(item,String(i),[...path,i],depth+1)));
+      if(val.length>30){
+        node.children.push({id:id+'__more',key:`...and ${val.length-30} more`,type:'null',path:[],depth:depth+1,children:[],more:true,h:NODE_H});
       }
     }
   } else {
@@ -1702,23 +1906,17 @@ function setDiagramTooltipContent(node,val){
   keyLine.appendChild(keySpan);
   keyLine.appendChild(document.createTextNode(' '));
   const typeSpan=document.createElement('span');
-  const displayType=node.groupBox?'group':typeOf(val);
+  const displayType=typeOf(val);
   typeSpan.style.color=TYPE_COLORS[displayType]||'#fff';
   typeSpan.textContent=displayType;
   keyLine.appendChild(typeSpan);
   tt.appendChild(keyLine);
-  if(node.groupBox){
-    if(node.groupHint)tt.appendChild(tooltipLine(node.groupHint));
-    return tt;
-  }
   const t=displayType;
   if(t!=='object'&&t!=='array'){
     tt.appendChild(tooltipLine(String(val).substring(0,200),'var(--str)'));
   }else{
     const len=t==='array'?val.length:Object.keys(val||{}).length;
     tt.appendChild(tooltipLine(`${len} ${t==='array'?'items':'keys'}`));
-    if(node.group&&!node.groupExpanded)tt.appendChild(tooltipLine('Grouped node'));
-    if(node.group&&node.groupExpanded)tt.appendChild(tooltipLine('Expanded to keys box'));
   }
   return tt;
 }
@@ -1758,7 +1956,9 @@ function renderDiagram(){
   nodes.forEach(n=>{
     const ng=document.createElementNS('http://www.w3.org/2000/svg','g');
     ng.setAttribute('data-key',String(n.key));
-    ng.style.cursor=n.groupBox?'default':(n.children.length||n.group||(typeOf(getP(n.path))!=='null'&&(typeOf(getP(n.path))==='object'||typeOf(getP(n.path))==='array'))&&!n.more?'pointer':'default');
+    const nodeVal=n.path.length?getP(n.path):jsonData;
+    const nodeType=typeOf(nodeVal);
+    ng.style.cursor=!n.more&&(nodeType==='object'||nodeType==='array')?'pointer':'default';
 
     // rect
     const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
@@ -1796,50 +1996,22 @@ function renderDiagram(){
     }
 
     // collapse indicator
-    if((n.collapsed||n.group)&&!n.more){
+    if(n.collapsed&&!n.more){
       const ci=document.createElementNS('http://www.w3.org/2000/svg','text');
       ci.setAttribute('x',n.x+NODE_W-12);ci.setAttribute('y',n.y+((n.h||NODE_H)/2)+4);
       ci.setAttribute('fill','#5b7cf6');ci.setAttribute('font-size','12');ci.setAttribute('text-anchor','middle');
-      ci.textContent=n.group?(n.groupExpanded?'▾':'▸'):'▸';ng.appendChild(ci);
-    }
-
-    if(n.groupBox&&n.groupItems&&n.groupItems.length){
-      const maxLines=10;
-      n.groupItems.slice(0,maxLines).forEach((line,i)=>{
-        const t=document.createElementNS('http://www.w3.org/2000/svg','text');
-        t.setAttribute('x',n.x+20);
-        t.setAttribute('y',n.y+28+i*12);
-        t.setAttribute('fill','#8892ab');
-        t.setAttribute('font-size','9');
-        t.setAttribute('font-family','monospace');
-        t.textContent=truncSvg(line,24);
-        ng.appendChild(t);
-      });
-      if(n.groupItems.length>maxLines){
-        const more=document.createElementNS('http://www.w3.org/2000/svg','text');
-        more.setAttribute('x',n.x+20);
-        more.setAttribute('y',n.y+28+maxLines*12);
-        more.setAttribute('fill','#5a6380');
-        more.setAttribute('font-size','9');
-        more.setAttribute('font-family','monospace');
-        more.textContent='... '+(n.groupItems.length-maxLines)+' more';
-        ng.appendChild(more);
-      }
+      ci.textContent='▸';ng.appendChild(ci);
     }
 
     // click: toggle collapse
     ng.addEventListener('click',e=>{
       e.stopPropagation();
-      if(n.more||n.groupBox)return;
+      if(n.more)return;
       const val=n.path.length?getP(n.path):jsonData;
       const vt=typeOf(val);
       if(vt!=='object'&&vt!=='array')return;
       if(diagramExpanded.has('*'))diagramExpanded.delete('*');
-      if(n.group){
-        if(n.groupExpanded)diagramExpanded.delete(n.id);else diagramExpanded.add(n.id);
-      } else {
-        if(diagramCollapsed.has(n.id))diagramCollapsed.delete(n.id);else diagramCollapsed.add(n.id);
-      }
+      if(diagramCollapsed.has(n.id))diagramCollapsed.delete(n.id);else diagramCollapsed.add(n.id);
       renderDiagram();
     });
 
@@ -1866,9 +2038,18 @@ function svgPreview(n){
   if(t==='number')return{text:String(n.value),color:'#fbbf24'};
   if(t==='boolean')return{text:String(n.value),color:'#f472b6'};
   if(t==='null')return{text:'null',color:'#94a3b8'};
-  if(t==='group')return{text:n.groupHint||'group',color:'#7e9dff'};
-  if(t==='object'){const len=Object.keys(n.path.length?getP(n.path):jsonData||{}).length;return{text:n.group?(n.groupExpanded?`{${len} keys box}`:`{${len} keys grouped}`):`{${len} keys}`,color:'#7dd3fc'};}
-  if(t==='array'){const len=(n.path.length?getP(n.path):jsonData||[]).length;return{text:n.group?(n.groupExpanded?`[${len} items box}`:`[${len} items grouped]`):`[${len} items]`,color:'#4cde96'};}
+  if(t==='object'){
+    const src=n.path.length?getP(n.path):jsonData;
+    if(!src||typeof src!=='object')return null;
+    const len=Object.keys(src).length;
+    return{text:`{${len} keys}`,color:'#7dd3fc'};
+  }
+  if(t==='array'){
+    const src=n.path.length?getP(n.path):jsonData;
+    if(!Array.isArray(src))return null;
+    const len=src.length;
+    return{text:`[${len} items]`,color:'#4cde96'};
+  }
   return null;
 }
 function truncSvg(s,max){return String(s).length>max?String(s).substring(0,max)+'…':String(s);}
@@ -1884,8 +2065,17 @@ function diagramReset(){
 function diagramExpandAll(){diagramCollapsed.clear();diagramExpanded=new Set(['*']);renderDiagram();}
 function diagramCollapseAll(){
   diagramExpanded.clear();
-  const nodes=flatNodes(buildDiagramTree(jsonData,'root',[],0));
-  nodes.forEach(n=>{if((n.children.length||typeOf(n.path.length?getP(n.path):jsonData)==='object'||typeOf(n.path.length?getP(n.path):jsonData)==='array')&&!n.group&&n.id!=='')diagramCollapsed.add(n.id);});
+  // renderDiagram builds the tree internally; collect collapsible ids from it
+  // by iterating after render so we only traverse once
+  function collectCollapsible(node){
+    if(node.id!==''){
+      const vt=typeOf(node.path.length?getP(node.path):jsonData);
+      if(vt==='object'||vt==='array')diagramCollapsed.add(node.id);
+    }
+    node.children.forEach(collectCollapsible);
+  }
+  const tmpRoot=buildDiagramTree(jsonData,'root',[],0);
+  collectCollapsible(tmpRoot);
   renderDiagram();
 }
 function onDepthChange(v){
@@ -1923,8 +2113,11 @@ function renderTree(){
   advBtn.id='tree-advanced-btn';
   advBtn.addEventListener('click',toggleAdvancedMode);
   tb.appendChild(advBtn);
+  const expBtn=el('button','btn');expBtn.title='Expand all';expBtn.textContent='↕ Expand all';expBtn.addEventListener('click',treeExpandAll);tb.appendChild(expBtn);
+  const colBtn=el('button','btn');colBtn.title='Collapse all';colBtn.textContent='↕ Collapse all';colBtn.addEventListener('click',treeCollapseAll);tb.appendChild(colBtn);
   c.appendChild(tb);
   const root=div('tree-root');
+  root.setAttribute('role','tree');
   c.appendChild(root);
   updateAdvancedModeUI();
   drawTreeNode(jsonData,null,[],root,0,true);
@@ -1934,6 +2127,10 @@ function drawTreeNode(val,key,path,parentEl,depth,isRoot){
   const isC=t==='object'||t==='array';
   const node=div('node');
   const row=div('node-row');
+  row.setAttribute('role','treeitem');
+  row.setAttribute('aria-level',String(depth+1));
+  row.setAttribute('aria-label',key===null?'root':String(key));
+  if(isC)row.setAttribute('aria-expanded','true');
   for(let i=0;i<depth;i++){const ind=span('indent');row.appendChild(ind);}
   if(isC){const tog=el('button','tog-btn');tog.textContent='▾';tog.title='Collapse';tog.onclick=()=>togTreeNode(node,tog);row.appendChild(tog);}
   else{row.appendChild(span('tog-ph'));}
@@ -1959,27 +2156,36 @@ function drawTreeNode(val,key,path,parentEl,depth,isRoot){
     row.appendChild(nv);
   }
   const acts=div('node-acts');
-  if(isC&&advancedMode){const ab=el('button','act add');ab.textContent='＋';ab.title='Add field';ab.onclick=e=>{e.stopPropagation();openModal(path,t==='array');};acts.appendChild(ab);}
+  if(isC&&advancedMode){const ab=el('button','act add');ab.textContent='＋';ab.title='Add field';ab.setAttribute('aria-label','Add field');ab.onclick=e=>{e.stopPropagation();openModal(path,t==='array');};acts.appendChild(ab);}
   if(!isRoot){
     if(advancedMode){
-      const sb=el('button','act add');sb.textContent='⊕';sb.title='Add sibling';sb.onclick=e=>{e.stopPropagation();addSiblingPath(path);};acts.appendChild(sb);
-      const cp=el('button','act');cp.textContent='⧉';cp.title='Duplicate';cp.onclick=e=>{e.stopPropagation();duplicatePath(path);};acts.appendChild(cp);
+      const sb=el('button','act add');sb.textContent='⊕';sb.title='Add sibling';sb.setAttribute('aria-label','Add sibling');sb.onclick=e=>{e.stopPropagation();addSiblingPath(path);};acts.appendChild(sb);
+      const cp=el('button','act');cp.textContent='⧉';cp.title='Duplicate';cp.setAttribute('aria-label','Duplicate node');cp.onclick=e=>{e.stopPropagation();duplicatePath(path);};acts.appendChild(cp);
     }
-    const db=el('button','act del');db.textContent='✕';db.title='Delete';db.onclick=e=>{e.stopPropagation();if(confirm('Delete?')){delP(path);touchPath(path.slice(0,-1));markDirty();renderTree();}};acts.appendChild(db);
+    const db=el('button','act del');db.textContent='✕';db.title='Delete';db.setAttribute('aria-label','Delete node');db.onclick=e=>{e.stopPropagation();openConfirmModal('Delete this node?',()=>{delP(path);touchPath(path.slice(0,-1));markDirty();renderTree();});};acts.appendChild(db);
   }
   row.appendChild(acts);
   node.appendChild(row);
   if(isC){
     const ch=div('nchildren');
+    ch.setAttribute('role','group');
     if(t==='array')val.forEach((item,i)=>drawTreeNode(item,String(i),[...path,i],ch,depth+1,false));
     else Object.keys(val).forEach(k=>drawTreeNode(val[k],k,[...path,k],ch,depth+1,false));
     const cr=div('node-row');for(let i=0;i<depth;i++)cr.appendChild(span('indent'));
+    cr.setAttribute('role','none');
     cr.appendChild(span('bracket',t==='object'?'}':']'));ch.appendChild(cr);
     node.appendChild(ch);
   }
   parentEl.appendChild(node);
 }
-function togTreeNode(node,btn){const ch=node.querySelector('.nchildren');if(!ch)return;const c=ch.classList.toggle('collapsed');btn.textContent=c?'▸':'▾';}
+function togTreeNode(node,btn){
+  const ch=node.querySelector('.nchildren');
+  if(!ch)return;
+  const c=ch.classList.toggle('collapsed');
+  const row=node.querySelector(':scope>.node-row');
+  if(row)row.setAttribute('aria-expanded',c?'false':'true');
+  btn.textContent=c?'▸':'▾';
+}
 function treeValueDisplay(v,t){return t==='string'?'"'+String(v)+'"':String(v);}
 function parseTreeLiteral(raw){
   const txt=String(raw||'').trim();
@@ -2110,14 +2316,18 @@ function doSearch(term){
   document.querySelectorAll('.search-dim').forEach(m=>m.classList.remove('search-dim'));
   const countEl=document.getElementById('search-count');
   const t=term.trim().toLowerCase();
-  if(!t||!jsonData){if(countEl)countEl.textContent='';return;}
+  if(!t||!jsonData){
+    if(countEl)countEl.textContent='';
+    if(viewMode==='diagram')highlightDiagram('');
+    return;
+  }
   let matchCount=0;
   if(viewMode==='tree'){
-    document.querySelectorAll('.nkey,.nval,.tbadge').forEach(el=>{
-      if(el.textContent.toLowerCase().includes(t)){
-        el.classList.add('smatch');
+    document.querySelectorAll('.nkey,.nval,.tbadge').forEach(domEl=>{
+      if(domEl.textContent.toLowerCase().includes(t)){
+        domEl.classList.add('smatch');
         matchCount++;
-        let p=el.closest('.nchildren');
+        let p=domEl.closest('.nchildren');
         while(p){p.classList.remove('collapsed');const tog=p.closest('.node')?.querySelector(':scope>.node-row>.tog-btn');if(tog){tog.textContent='▾';}p=p.parentElement?.closest('.nchildren');}
       }
     });
@@ -2141,10 +2351,17 @@ function highlightDashboard(t){
 function highlightDiagram(t){
   let count=0;
   document.querySelectorAll('#dg g[data-key]').forEach(ng=>{
-    if((ng.getAttribute('data-key')||'').toLowerCase().includes(t)){
-      const rect=ng.querySelector('rect');
-      if(rect){rect.setAttribute('stroke','#5b7cf6');rect.setAttribute('stroke-width','2.5');}
+    const rect=ng.querySelector('rect');
+    if(!rect)return;
+    const matched=t&&(ng.getAttribute('data-key')||'').toLowerCase().includes(t);
+    if(matched){
+      rect.setAttribute('stroke','#5b7cf6');
+      rect.setAttribute('stroke-width','2.5');
       count++;
+    }else{
+      // restore original stroke from TYPE_COLORS or default
+      rect.removeAttribute('stroke-width');
+      rect.setAttribute('stroke-width','1');
     }
   });
   return count;
@@ -2155,15 +2372,33 @@ function highlightDiagram(t){
 ══════════════════════════════════════════════════ */
 function onRawInput(){document.getElementById('raw-status').textContent='Unsaved';document.getElementById('raw-status').style.color='var(--warning)';}
 function applyRaw(silent){
-  try{jsonData=JSON.parse(document.getElementById('raw-ed').value);
-    if(!silent){touchPath([]);document.getElementById('raw-status').textContent='Applied';document.getElementById('raw-status').style.color='var(--success)';markDirty();updateSB();}
+  try{
+    const parsed=JSON.parse(document.getElementById('raw-ed').value);
+    snapshotUndo(); // snapshot before overwriting
+    jsonData=parsed;
+    if(!silent){touchPath([]);document.getElementById('raw-status').textContent='Applied';document.getElementById('raw-status').style.color='var(--success)';markDirty(true);updateSB();}
     return true;
   }catch(e){if(!silent){document.getElementById('raw-status').textContent='Error: '+e.message;document.getElementById('raw-status').style.color='var(--danger)';}return false;}
 }
 function formatRaw(){if(applyRaw(true)){document.getElementById('raw-ed').value=JSON.stringify(jsonData,null,2);document.getElementById('raw-status').textContent='Formatted';document.getElementById('raw-status').style.color='var(--success)';}}
 function minifyRaw(){if(applyRaw(true)){document.getElementById('raw-ed').value=JSON.stringify(jsonData);document.getElementById('raw-status').textContent='Minified';document.getElementById('raw-status').style.color='var(--success)';}}
 function rawKD(e){
-  if(e.key==='Tab'){e.preventDefault();const ta=e.target,s=ta.selectionStart;ta.value=ta.value.substring(0,s)+'  '+ta.value.substring(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=s+2;}
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const ta=e.target,s=ta.selectionStart,end=ta.selectionEnd;
+    if(s===end){
+      // no selection: insert 2 spaces at cursor
+      ta.value=ta.value.substring(0,s)+'  '+ta.value.substring(end);
+      ta.selectionStart=ta.selectionEnd=s+2;
+    }else{
+      // selection: indent all selected lines by 2 spaces
+      const before=ta.value.substring(0,s),selected=ta.value.substring(s,end),after=ta.value.substring(end);
+      const indented=selected.split('\n').map((l,i)=>(i===0&&!before.endsWith('\n'))?'  '+l:'  '+l).join('\n');
+      ta.value=before+indented+after;
+      ta.selectionStart=s;
+      ta.selectionEnd=s+indented.length;
+    }
+  }
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(applyRaw())saveFile();}
 }
 
@@ -2179,7 +2414,7 @@ function openModal(path,isArray){
   document.getElementById('m-val').value='';
   document.getElementById('mf-val').style.display='flex';
   document.getElementById('modal-ov').classList.add('open');
-  setTimeout(()=>document.getElementById(isArray?'m-val':'m-key').focus(),50);
+  requestAnimationFrame(()=>document.getElementById(isArray?'m-val':'m-key').focus());
 }
 function closeModal(){document.getElementById('modal-ov').classList.remove('open');}
 document.getElementById('modal-ov').addEventListener('click',e=>{if(e.target===document.getElementById('modal-ov'))closeModal();});
@@ -2217,14 +2452,43 @@ function commitModal(){
 }
 
 /* ══════════════════════════════════════════════════
+   MODAL FOCUS TRAP
+══════════════════════════════════════════════════ */
+function trapFocus(modalEl,e){
+  const focusable=modalEl.querySelectorAll('button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])');
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+}
+document.getElementById('modal').addEventListener('keydown',e=>{
+  if(e.key==='Tab')trapFocus(document.getElementById('modal'),e);
+});
+document.getElementById('confirm-box').addEventListener('keydown',e=>{
+  if(e.key==='Tab')trapFocus(document.getElementById('confirm-box'),e);
+  if(e.key==='Escape')closeConfirmModal();
+});
+
+/* ══════════════════════════════════════════════════
    KEYBOARD SHORTCUTS
 ══════════════════════════════════════════════════ */
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(jsonData)saveFile();}
   if((e.ctrlKey||e.metaKey)&&e.key==='o'){e.preventDefault();document.getElementById('file-input').click();}
-  if(e.key==='Escape')closeModal();
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key==='z'){e.preventDefault();undo();}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='z'))){e.preventDefault();redo();}
+  if(e.key==='Escape'){closeModal();closeConfirmModal();}
 });
+
+/* ══════════════════════════════════════════════════
+   TREE / DASHBOARD EXPAND-COLLAPSE ALL
+══════════════════════════════════════════════════ */
+function treeExpandAll(){document.querySelectorAll('#tree-view .nchildren.collapsed').forEach(el=>{el.classList.remove('collapsed');const tog=el.closest('.node')?.querySelector(':scope>.node-row>.tog-btn');if(tog)tog.textContent='▾';});}
+function treeCollapseAll(){document.querySelectorAll('#tree-view .nchildren:not(.collapsed)').forEach(el=>{el.classList.add('collapsed');const tog=el.closest('.node')?.querySelector(':scope>.node-row>.tog-btn');if(tog)tog.textContent='▸';});}
+function dashExpandAll(){document.querySelectorAll('#dashboard-view .card-body.hidden,.nv-item-body.hidden,.oi-group-body.hidden,.nv-body.hidden').forEach(el=>{el.classList.remove('hidden');const h=el.previousElementSibling;if(h){const chev=h.querySelector('.chevron,.icard-chev,.nv-tog');if(chev)chev.classList.add('open');}});}
+function dashCollapseAll(){document.querySelectorAll('#dashboard-view .card-body:not(.hidden),.nv-item-body:not(.hidden),.oi-group-body:not(.hidden),.nv-body:not(.hidden)').forEach(el=>{el.classList.add('hidden');const h=el.previousElementSibling;if(h){const chev=h.querySelector('.chevron,.icard-chev,.nv-tog');if(chev)chev.classList.remove('open');}});}
+
 updateUI();
+maybeRestoreDraft();
 </script>
 </body>
 </html>
